@@ -10,6 +10,7 @@ export function PerfilPage(): JSX.Element {
   const [first_name, setFirstName] = useState(user?.first_name ?? "");
   const [last_name, setLastName] = useState(user?.last_name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
   const [current_password, setCurrentPassword] = useState("");
   const [new_password, setNewPassword] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -19,6 +20,9 @@ export function PerfilPage(): JSX.Element {
   function validar(): string | null {
     if (phone.trim() && (!/^\d+$/.test(phone.trim()) || phone.trim().length < 7)) {
       return "El teléfono debe contener al menos 7 dígitos.";
+    }
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return "Ingrese un correo electrónico válido.";
     }
     if (new_password && new_password.length < 8) {
       return "La nueva contraseña debe tener al menos 8 caracteres.";
@@ -42,6 +46,7 @@ export function PerfilPage(): JSX.Element {
     if (first_name.trim() !== user?.first_name) data.first_name = first_name.trim();
     if (last_name.trim() !== user?.last_name) data.last_name = last_name.trim();
     if (phone.trim() !== user?.phone) data.phone = phone.trim();
+    if (email.trim() !== (user?.email ?? "")) data.email = email.trim();
     if (new_password) {
       data.current_password = current_password;
       data.new_password = new_password;
@@ -69,8 +74,8 @@ export function PerfilPage(): JSX.Element {
       <section aria-labelledby="titulo-perfil">
         <h2 id="titulo-perfil">Mi perfil</h2>
         <p>
-          Actualice sus datos personales. DNI y correo electrónico no pueden
-          modificarse desde esta opción.
+          Actualice sus datos de contacto. El DNI no puede modificarse desde
+          esta opción.
         </p>
 
         {error !== null && (
@@ -119,8 +124,14 @@ export function PerfilPage(): JSX.Element {
           </div>
 
           <div className="field">
-            <label htmlFor="perfil-email">Correo electrónico (no editable)</label>
-            <input id="perfil-email" value={user?.email ?? ""} disabled />
+            <label htmlFor="perfil-email">Correo electrónico</label>
+            <input
+              id="perfil-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
           </div>
 
           <hr />

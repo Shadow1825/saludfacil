@@ -20,6 +20,7 @@ export function AdminSchedulesPage(): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState(FORM_VACIO);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
   const loadProfessionals = useCallback(async () => {
@@ -57,14 +58,34 @@ export function AdminSchedulesPage(): JSX.Element {
 
   function setField<K extends keyof typeof FORM_VACIO>(field: K, value: string): void {
     setForm((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function validate(): Record<string, string> {
+    const errs: Record<string, string> = {};
+    if (!form.day) errs.day = "Seleccione un día.";
+    if (!form.start_time) errs.start_time = "Indique la hora de inicio.";
+    if (!form.end_time) errs.end_time = "Indique la hora de fin.";
+    return errs;
   }
 
   async function handleCreate(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     setError(null);
     setNotice(null);
-    if (!selected || !form.day || !form.start_time || !form.end_time) {
-      setError("Complete el día y las horas del horario.");
+    if (!selected) {
+      setError("Seleccione un profesional.");
+      return;
+    }
+    const errs = validate();
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setError("Revise los campos señalados.");
       return;
     }
     setBusy(true);
@@ -76,6 +97,7 @@ export function AdminSchedulesPage(): JSX.Element {
         end_time: form.end_time,
       });
       setForm(FORM_VACIO);
+      setFieldErrors({});
       setNotice("Horario registrado.");
       await loadSchedules();
     } catch (err) {
@@ -123,23 +145,32 @@ export function AdminSchedulesPage(): JSX.Element {
             </select>
           </div>
 
-          <form onSubmit={(event) => void handleCreate(event)}>
+          <form onSubmit={(event) => void handleCreate(event)} noValidate>
             <div className="field">
               <label htmlFor="day">Día</label>
-              <select id="day" value={form.day} onChange={(e) => setField("day", e.target.value)}>
+              <select id="day" value={form.day} onChange={(e) => setField("day", e.target.value)}
+                aria-invalid={fieldErrors.day ? true : undefined}
+                aria-describedby={fieldErrors.day ? "day-error" : undefined}>
                 <option value="">Seleccione…</option>
                 {Object.entries(DIAS_SEMANA).map(([num, nombre]) => (
                   <option key={num} value={num}>{nombre}</option>
                 ))}
               </select>
+              {fieldErrors.day && <small className="error" id="day-error" role="alert">{fieldErrors.day}</small>}
             </div>
             <div className="field">
               <label htmlFor="start_time">Hora de inicio (HH:MM)</label>
-              <input id="start_time" type="time" value={form.start_time} onChange={(e) => setField("start_time", e.target.value)} required />
+              <input id="start_time" type="time" value={form.start_time} onChange={(e) => setField("start_time", e.target.value)} required
+                aria-invalid={fieldErrors.start_time ? true : undefined}
+                aria-describedby={fieldErrors.start_time ? "start_time-error" : undefined} />
+              {fieldErrors.start_time && <small className="error" id="start_time-error" role="alert">{fieldErrors.start_time}</small>}
             </div>
             <div className="field">
               <label htmlFor="end_time">Hora de fin (HH:MM)</label>
-              <input id="end_time" type="time" value={form.end_time} onChange={(e) => setField("end_time", e.target.value)} required />
+              <input id="end_time" type="time" value={form.end_time} onChange={(e) => setField("end_time", e.target.value)} required
+                aria-invalid={fieldErrors.end_time ? true : undefined}
+                aria-describedby={fieldErrors.end_time ? "end_time-error" : undefined} />
+              {fieldErrors.end_time && <small className="error" id="end_time-error" role="alert">{fieldErrors.end_time}</small>}
             </div>
             <button type="submit" className="button button--primary" disabled={busy}>
               {busy ? "Registrando…" : "Agregar horario"}

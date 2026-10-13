@@ -19,6 +19,7 @@ export interface ProfileUpdateData {
   first_name?: string;
   last_name?: string;
   phone?: string;
+  email?: string;
   current_password?: string;
   new_password?: string;
 }
