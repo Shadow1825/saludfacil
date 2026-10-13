@@ -513,3 +513,88 @@ def test_ca402_ca403_get_db_revierte_cambios_no_confirmados(monkeypatch) -> None
         assert verificacion.query(UserModel).filter(UserModel.email == "parcial@test.com").first() is None
     finally:
         verificacion.close()
+
+
+# ---------------------------------------------------------------------------
+# HU-15 / RF-03 / CA-15.2-CA-15.3 — el paciente actualiza teléfono y correo
+# ---------------------------------------------------------------------------
+def test_hu15_ca152_paciente_actualiza_telefono_y_correo(client: TestClient, db: Session) -> None:
+    """CA-15.2: el paciente actualiza teléfono y correo con datos válidos."""
+    _crear_usuario(db, "paciente15@test.com", UserRole.PACIENTE, "20000515")
+    token = _token(client, "paciente15@test.com")
+
+    respuesta = client.patch(
+        "/api/profile",
+        json={"phone": "988777666", "email": "nuevo15@test.com"},
+        headers=_auth(token),
+    )
+    assert respuesta.status_code == 200, respuesta.text
+    cuerpo = respuesta.json()
+    assert cuerpo["phone"] == "988777666"
+    assert cuerpo["email"] == "nuevo15@test.com"
+
+    # La sesión sigue válida y el nuevo correo ya sirve para iniciar sesión.
+    relogin = client.post(
+        "/api/auth/login", json={"email": "nuevo15@test.com", "password": PASSWORD}
+    )
+    assert relogin.status_code == 200
+
+
+def test_hu15_ca152_correo_de_otra_cuenta_409(client: TestClient, db: Session) -> None:
+    """CA-15.2: no se puede tomar el correo de otra cuenta (409)."""
+    _crear_usuario(db, "paciente15@test.com", UserRole.PACIENTE, "20000515")
+    _crear_usuario(db, "ocupado15@test.com", UserRole.PACIENTE, "20000516")
+    token = _token(client, "paciente15@test.com")
+
+    respuesta = client.patch(
+        "/api/profile",
+        json={"email": "ocupado15@test.com"},
+        headers=_auth(token),
+    )
+    assert respuesta.status_code == 409
+
+
+def test_hu15_ca153_correo_con_formato_invalido_422(client: TestClient, db: Session) -> None:
+    """CA-15.3: un correo con formato inválido se rechaza (422)."""
+    _crear_usuario(db, "paciente15@test.com", UserRole.PACIENTE, "20000515")
+    token = _token(client, "paciente15@test.com")
+
+    respuesta = client.patch(
+        "/api/profile",
+        json={"email": "correo-invalido"},
+        headers=_auth(token),
+    )
+    assert respuesta.status_code == 422
+
+
+def test_hu15_dni_inmutable_422(client: TestClient, db: Session) -> None:
+    """El DNI no es editable por el propio paciente (extra="forbid" → 422)."""
+    _crear_usuario(db, "paciente15@test.com", UserRole.PACIENTE, "20000515")
+    token = _token(client, "paciente15@test.com")
+
+    respuesta = client.patch(
+        "/api/profile",
+        json={"dni": "99999999"},
+        headers=_auth(token),
+    )
+    assert respuesta.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# HU-18 / RF-07 / CA-18.3 — consulta de una especialidad por identificador
+# ---------------------------------------------------------------------------
+def test_hu18_ca183_especialidad_por_id_y_404(client: TestClient, db: Session) -> None:
+    """CA-18.3: consulta por id devuelve la especialidad o informa 404."""
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    admin_tok = _token(client, "admin@test.com")
+
+    creada = client.post(
+        "/api/specialties", json={"nombre": "Dermatología"}, headers=_auth(admin_tok)
+    ).json()
+
+    encontrada = client.get(f"/api/specialties/{creada['id']}", headers=_auth(admin_tok))
+    assert encontrada.status_code == 200
+    assert encontrada.json()["nombre"] == "Dermatología"
+
+    inexistente = client.get("/api/specialties/999999", headers=_auth(admin_tok))
+    assert inexistente.status_code == 404

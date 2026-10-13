@@ -66,6 +66,18 @@ def list_specialties(db: SessionDep, _: CurrentUser):
     return [serialize_especialidad(e) for e in resultado]
 
 
+@router.get("/specialties/{specialty_id}", response_model=EspecialidadOut)
+def get_specialty(specialty_id: int, db: SessionDep, _: CurrentUser):
+    """Consulta una especialidad por su identificador (HU-18 / CA-18.3).
+
+    Si no existe, informa que no se encontró (404) y no devuelve información.
+    """
+    especialidad = db.get(Especialidad, specialty_id)
+    if not especialidad:
+        raise HTTPException(status_code=404, detail="Especialidad no encontrada.")
+    return serialize_especialidad(especialidad)
+
+
 @router.patch("/specialties/{specialty_id}", response_model=EspecialidadOut)
 def update_specialty(
     specialty_id: int,
