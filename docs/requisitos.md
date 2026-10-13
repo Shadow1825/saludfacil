@@ -15,6 +15,7 @@
 | 6    | RF-03, RF-17 | ✅ Implementado y probado |
 | 7    | RNF-06, RNF-07 | ✅ Implementado y probado |
 | 8    | RNF-04, RNF-07, RNF-10 (RNF-08 ⏳ CI) | ✅ Verificado con herramientas (Playwright/axe/Lighthouse/K6) |
+| 9    | HU-13, HU-17, HU-24, HU-25, HU-36, HU-40 (y brechas HU-11/HU-16/HU-18/HU-26) | ✅ Implementado y probado (pytest 111, vitest 38) |
 
 ## FASE 5 — trazabilidad verificada
 
@@ -294,6 +295,53 @@ DELETE FROM usuarios WHERE email LIKE 'k6carga%@test.com' OR email LIKE 'e2e%';
 
 **Verificación de regresión.** Tras los cambios de FASE 8 se re-ejecutaron las suites
 unitarias: pytest **89/89** y vitest **24/24** con build de producción OK, sin regresiones.
+
+## FASE 9 — cierre de brechas de las 40 HU (ronda HU-01…HU-40)
+
+**Alcance y base documental.** Se contrastaron las 40 historias del workbook oficial
+`Evaluacion_Historias_Usuario_40HU.xlsx` contra el código y se cerraron las brechas
+detectadas, con implementación y pruebas nuevas. Toda fila se rastrea a su CA.
+
+> **Hallazgo de numeración (registrado, no se alteran identificadores).** El brief de la
+> ronda cita CA-06.5/06.6, CA-26.4 y CA-34.4 que **no existen** en el workbook (HU-06 =
+> CA-06.1–06.4; HU-26 = CA-26.1–26.3; HU-34 = CA-34.1–34.3). Se mapearon por contenido.
+> Asimismo, la FASE 6 usó el rótulo "RF-17 / HU-13" para la **revisión administrativa del
+> triaje**; el workbook asigna HU-13 a "el profesional actualiza el estado de la atención".
+> Se conserva la revisión de triaje (feature ya implementada) y se añade la actualización de
+> estado por el profesional como HU-13/CA-13.x, sin renombrar el requisito de triaje.
+
+| HU    | CA (workbook)      | Endpoint / pantalla                                                          | Prueba |
+|-------|--------------------|------------------------------------------------------------------------------|--------|
+| HU-13 | CA-13.1–13.3       | `PATCH /api/appointments/{id}` (rol: profesional dueño) · `ProfesionalCitas.tsx` | `test_hu_extra.py`, `HuExtra.test.tsx` |
+| HU-17 | CA-17.1–17.3       | `GET /api/directory/professionals/{id}` (ficha) · `Disponibilidad.tsx`        | `test_hu_extra.py`, `HuExtra.test.tsx` |
+| HU-24 | CA-24.1–24.3 (SUPUESTO) | `POST/PATCH /api/schedules` — solape → 409 (`_hay_cruce`)               | `test_hu_extra.py` |
+| HU-25 | CA-25.1–25.3       | `GET /api/appointments/{id}` (detalle + `paciente_phone`)                     | `test_hu_extra.py`, `HuExtra.test.tsx` |
+| HU-36 | CA-36.1–36.3       | Detalle de cita admin · `AdminCitas.tsx`                                      | `test_hu_extra.py`, `HuExtra.test.tsx` |
+| HU-40 | CA-40.1–40.3       | `get_db`: rollback ante excepción (persistencia/aislamiento) · `session.py`   | `test_hu_extra.py` |
+| HU-11 | CA-11.2/11.5       | `POST /specialties`, `PATCH /specialties/{id}` — duplicado → 409              | `test_hu_extra.py` |
+| HU-16 | CA-16.2            | Sin profesionales para la especialidad (mensaje) · `Disponibilidad.tsx`       | `HuExtra.test.tsx` |
+| HU-18 | CA-18.2            | Sin especialidades registradas (mensaje) · `Disponibilidad/ReservarCita`      | `HuExtra.test.tsx` |
+| HU-26 | CA-26.3            | Fecha no seleccionada al consultar horarios · `ReservarCita.tsx`              | `HuExtra.test.tsx` |
+
+Decisiones técnicas (interpretación documentada, aprobada para FASE 9):
+- **HU-24 (solape de horarios = SUPUESTO).** El workbook no documenta cruces; se adoptó que
+  **dos horarios activos del mismo profesional/día no pueden solaparse** (los huecos entre
+  tramos se consideran pausas). `_hay_cruce()` compara intervalos `[inicio, fin)`;
+  solape → `409`. No requiere cambio de esquema.
+- **HU-25/HU-36 (detalle de cita).** Se expone `paciente_phone` en
+  `serialize_cita_detalle` (SUPUESTO: el profesional necesita contactar al paciente). Acceso
+  por rol: admin cualquiera, profesional solo las suyas (403 si no), paciente solo las
+  suyas (403 si no); inexistente → 404.
+- **HU-13 (estado de la atención).** El profesional solo cambia el estado de **sus** citas a
+  `atendida`/`no_asistio`; el admin conserva `cancelada`; el paciente → 403.
+- **HU-40 (persistencia).** `get_db` hace `rollback()` ante cualquier excepción antes de
+  cerrar la sesión (evita transacciones sucias); el override de tests lo replica.
+- **Integridad → 409.** `create_specialty`, `update_specialty` y `cancel_appointment`
+  traducen `IntegrityError` a `409` (evita 500 por condicion de carrera).
+- **Sin cambios de esquema/migraciones** en esta ronda.
+
+**Verificación de regresión.** pytest **111/111** (90 base + 21 nuevas) y vitest **38/38**
+(30 base + 8 nuevas); `tsc -b` sin errores.
 
 ## Matriz funcional planificada (oficial)
 
