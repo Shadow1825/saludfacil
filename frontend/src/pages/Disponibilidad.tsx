@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError } from "../api/client";
-import { directorioProfessionals, directorioSchedules, directorioSpecialties } from "../api/medical";
+import {
+  directorioProfesional,
+  directorioProfessionals,
+  directorioSchedules,
+  directorioSpecialties,
+} from "../api/medical";
 import type { Especialidad, Horario, Profesional } from "../api/medical";
 
 export function DisponibilidadPage(): JSX.Element {
@@ -9,13 +14,16 @@ export function DisponibilidadPage(): JSX.Element {
   const [selectedSpecialty, setSelectedSpecialty] = useState<string>("");
   const [professionals, setProfessionals] = useState<Profesional[]>([]);
   const [selectedProfessional, setSelectedProfessional] = useState<string>("");
+  const [ficha, setFicha] = useState<Profesional | null>(null);
   const [schedules, setSchedules] = useState<Horario[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [catalogoCargado, setCatalogoCargado] = useState(false);
 
   useEffect(() => {
     directorioSpecialties()
       .then(setSpecialties)
-      .catch((err) => setError(err instanceof ApiError ? err.message : "No se pudieron cargar las especialidades."));
+      .catch((err) => setError(err instanceof ApiError ? err.message : "No se pudieron cargar las especialidades."))
+      .finally(() => setCatalogoCargado(true));
   }, []);
 
   const loadProfessionals = useCallback(async (specialtyId: number) => {
@@ -24,6 +32,7 @@ export function DisponibilidadPage(): JSX.Element {
       const lista = await directorioProfessionals(specialtyId);
       setProfessionals(lista);
       setSelectedProfessional("");
+      setFicha(null);
       setSchedules([]);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudieron cargar los profesionales.");
@@ -47,6 +56,7 @@ export function DisponibilidadPage(): JSX.Element {
       void loadProfessionals(Number(value));
     } else {
       setProfessionals([]);
+      setFicha(null);
       setSchedules([]);
     }
   }
@@ -55,7 +65,14 @@ export function DisponibilidadPage(): JSX.Element {
     setSelectedProfessional(value);
     if (value) {
       void loadSchedules(Number(value));
+      // HU-17 / CA-17.1: se muestra la ficha del profesional seleccionado.
+      directorioProfesional(Number(value))
+        .then(setFicha)
+        .catch((err) =>
+          setError(err instanceof ApiError ? err.message : "No se pudo cargar la ficha del profesional."),
+        );
     } else {
+      setFicha(null);
       setSchedules([]);
     }
   }
@@ -106,6 +123,29 @@ export function DisponibilidadPage(): JSX.Element {
             </div>
           )}
         </form>
+
+        {catalogoCargado && specialties.length === 0 && (
+          <p className="notice">No hay especialidades registradas.</p>
+        )}
+
+        {selectedSpecialty && professionals.length === 0 && (
+          <p className="notice">No hay profesionales disponibles para la especialidad seleccionada.</p>
+        )}
+
+        {ficha && (
+          <div className="card" aria-labelledby="titulo-ficha-profesional">
+            <h3 id="titulo-ficha-profesional">Ficha del profesional</h3>
+            <p>
+              <strong>Nombre:</strong> {ficha.first_name} {ficha.last_name}
+            </p>
+            <p>
+              <strong>Especialidad:</strong> {ficha.specialty_name}
+            </p>
+            <p>
+              <strong>Correo:</strong> {ficha.email}
+            </p>
+          </div>
+        )}
 
         {selectedProfessional &&
           (schedules.length === 0 ? (

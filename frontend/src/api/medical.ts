@@ -101,6 +101,10 @@ export function directorioProfessionals(specialtyId?: number): Promise<Profesion
   return get<Profesional[]>(`/directory/professionals${query}`);
 }
 
+export function directorioProfesional(id: number): Promise<Profesional> {
+  return get<Profesional>(`/directory/professionals/${id}`);
+}
+
 export function directorioSchedules(professionalId: number): Promise<Horario[]> {
   return get<Horario[]>(`/directory/schedules?professional_id=${professionalId}`);
 }
