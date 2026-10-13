@@ -1,8 +1,12 @@
-"""Rutas del perfil del paciente (FASE 6 / RF-03 / HU-15 / CA-15.x).
+"""Rutas del perfil del paciente (RF-03 / HU-15 / CA-15.x).
 
 - RF-03 / HU-15 / CA-15.1–15.4: PATCH /api/profile — el paciente actualiza sus
-  propios datos (nombre, apellido, teléfono y contraseña opcional).
-- DNI y correo son inmutables por el propio usuario (CA-15.3).
+  propios datos de contacto (nombre, apellido, teléfono, correo y contraseña
+  opcional).
+- CA-15.2: teléfono y correo electrónico son actualizables; el correo no puede
+  repetir el de otra cuenta (409).
+- CA-15.3: los datos con formato inválido se rechazan (422).
+- El DNI es inmutable por el propio usuario.
 - La sesión activa se mantiene válida tras el cambio de contraseña
   (decisión documentada: no se incrementa token_version).
 """
@@ -42,6 +46,20 @@ def update_profile(
         user.last_name = payload.last_name.strip()
     if payload.phone is not None:
         user.phone = payload.phone.strip()
+    if payload.email is not None:
+        email_normalizado = payload.email.lower()
+        if email_normalizado != user.email:
+            duplicado = (
+                db.query(User)
+                .filter(User.email == email_normalizado, User.id != user.id)
+                .first()
+            )
+            if duplicado is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="El correo electrónico ya se encuentra registrado.",
+                )
+            user.email = email_normalizado
     if payload.new_password is not None:
         if not verify_password(payload.current_password or "", user.password_hash):
             raise HTTPException(

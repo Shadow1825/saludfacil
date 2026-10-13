@@ -1,31 +1,39 @@
-"""Esquemas del perfil del paciente (FASE 6 / RF-03 / HU-15 / CA-15.x).
+"""Esquemas del perfil del paciente (RF-03 / HU-15 / CA-15.x).
 
-Interpretación documentada (aprobada para FASE 6):
-- El paciente actualiza únicamente sus propios datos: nombre, apellido,
-  teléfono y, opcionalmente, su contraseña.
-- DNI y correo electrónico son inmutables por el propio usuario (identidad y
-  identificador de inicio de sesión); cualquier intento de enviarlos se rechaza
-  con 422 (extra="forbid" → CA-15.3).
+- El paciente actualiza sus propios datos de contacto: nombre, apellido,
+  teléfono, correo electrónico y, opcionalmente, su contraseña.
+- CA-15.2: teléfono y correo electrónico son actualizables por el propio
+  paciente (con validación de formato, RNF-05).
+- CA-15.3: los datos con formato inválido se rechazan (422).
+- El DNI es inmutable por el propio usuario (identidad); enviarlo se rechaza
+  con 422 (extra="forbid").
 - Solicitudes sin campos editables se rechazan con 422.
 """
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 class ProfileUpdateRequest(BaseModel):
     """Actualización del perfil del paciente (RF-03 / HU-15 / CA-15.x).
 
     - CA-15.1: permite actualizar los datos propios y devuelve los nuevos valores.
-    - CA-15.2: validación de formato de teléfono (≥ 7 dígitos) y contraseña
-      (mínimo 8 caracteres), igual que en el registro (RNF-05).
-    - CA-15.3: los campos protegidos (DNI, correo) no se pueden modificar aquí.
+    - CA-15.2: actualiza teléfono y correo electrónico con datos válidos.
+    - CA-15.3: rechaza datos con formato inválido (teléfono/contraseña/correo).
     """
 
-    model_config = ConfigDict(extra="forbid")  # rechaza dni/email → 422 (CA-15.3)
+    model_config = ConfigDict(extra="forbid")  # rechaza dni → 422
 
     first_name: str | None = Field(default=None, min_length=1, max_length=120)
     last_name: str | None = Field(default=None, min_length=1, max_length=120)
     phone: str | None = Field(default=None, min_length=7, max_length=20)
+    email: EmailStr | None = None
     current_password: str | None = Field(default=None, min_length=1, max_length=128)
     new_password: str | None = Field(default=None, min_length=8, max_length=128)
 
@@ -51,6 +59,7 @@ class ProfileUpdateRequest(BaseModel):
             self.first_name is None
             and self.last_name is None
             and self.phone is None
+            and self.email is None
             and self.new_password is None
         ):
             raise ValueError("No hay datos para actualizar.")
