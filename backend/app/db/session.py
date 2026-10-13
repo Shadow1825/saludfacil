@@ -21,9 +21,16 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
 def get_db():
-    """Dependencia de FastAPI que entrega una sesión de base de datos."""
+    """Dependencia de FastAPI que entrega una sesión de base de datos.
+
+    Si la operación falla antes de completarse, se revierte la transacción
+    para no dejar cambios parcialmente guardados (HU-40 / CA-40.2 / CA-40.3).
+    """
     db = SessionLocal()
     try:
         yield db
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()
