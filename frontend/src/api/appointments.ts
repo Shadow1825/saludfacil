@@ -13,6 +13,7 @@ export interface Cita {
   estado: CitaEstado;
   is_active: boolean;
   paciente: string;
+  paciente_phone?: string;
   profesional: string;
   profesional_email: string;
   specialty_name: string;
@@ -51,6 +52,10 @@ export function listAppointments(params: {
   if (params.estado) qs.set("estado", params.estado);
   const query = qs.toString() ? `?${qs.toString()}` : "";
   return get<Cita[]>(`/appointments${query}`);
+}
+
+export function getAppointment(id: number): Promise<Cita> {
+  return get<Cita>(`/appointments/${id}`);
 }
 
 export function cancelAppointment(id: number): Promise<{ message: string; id: number }> {

@@ -65,6 +65,7 @@ def serialize_cita_detalle(cita, paciente, profesional, especialidad) -> dict:
     info["paciente"] = (
         f"{paciente.first_name} {paciente.last_name}" if paciente else ""
     )
+    info["paciente_phone"] = paciente.phone if paciente else ""
     info["profesional"] = (
         f"{profesional.first_name} {profesional.last_name}"
         if profesional

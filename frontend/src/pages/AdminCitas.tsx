@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { ApiError } from "../api/client";
-import { cancelAppointment, ESTADO_LABEL, listAppointments, updateAppointmentEstado } from "../api/appointments";
+import {
+  cancelAppointment,
+  ESTADO_LABEL,
+  getAppointment,
+  listAppointments,
+  updateAppointmentEstado,
+} from "../api/appointments";
 import type { Cita } from "../api/appointments";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 
@@ -13,6 +19,7 @@ export function AdminCitasPage(): JSX.Element {
   const [filtroEstado, setFiltroEstado] = useState("");
   const [confirmandoCancel, setConfirmandoCancel] = useState<Cita | null>(null);
   const [cancelando, setCancelando] = useState(false);
+  const [detalle, setDetalle] = useState<Cita | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -39,6 +46,15 @@ export function AdminCitasPage(): JSX.Element {
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "No se pudo actualizar el estado.");
+    }
+  }
+
+  async function verDetalle(cita: Cita): Promise<void> {
+    setError(null);
+    try {
+      setDetalle(await getAppointment(cita.id));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "No se pudo cargar el detalle de la cita.");
     }
   }
 
@@ -112,6 +128,13 @@ export function AdminCitasPage(): JSX.Element {
                     </td>
                     <td>{ESTADO_LABEL[c.estado]}</td>
                     <td>
+                      <button
+                        type="button"
+                        className="button button--small"
+                        onClick={() => void verDetalle(c)}
+                      >
+                        Ver detalle
+                      </button>{" "}
                       {c.estado === "reservada" && (
                         <>
                           <button
@@ -145,6 +168,32 @@ className="button button--danger button--small"
           </div>
         )}
       </section>
+
+      {detalle && (
+        <div className="card" role="status" aria-labelledby="titulo-detalle-cita-admin">
+          <h3 id="titulo-detalle-cita-admin">Detalle de la cita</h3>
+          <p>
+            <strong>Paciente:</strong> {detalle.paciente}
+            {detalle.paciente_phone ? ` · Teléfono: ${detalle.paciente_phone}` : ""}
+          </p>
+          <p>
+            <strong>Profesional:</strong> {detalle.profesional}
+            {detalle.profesional_email ? ` · ${detalle.profesional_email}` : ""}
+          </p>
+          <p>
+            <strong>Especialidad:</strong> {detalle.specialty_name}
+          </p>
+          <p>
+            <strong>Fecha:</strong> {detalle.dia} {detalle.fecha} {detalle.hora_inicio} - {detalle.hora_fin}
+          </p>
+          <p>
+            <strong>Estado:</strong> {ESTADO_LABEL[detalle.estado]}
+          </p>
+          <button type="button" className="button button--small" onClick={() => setDetalle(null)}>
+            Cerrar detalle
+          </button>
+        </div>
+      )}
 
       {confirmandoCancel && (
         <ConfirmDialog
