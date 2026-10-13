@@ -15,7 +15,7 @@
 | 6    | RF-03, RF-17 | ✅ Implementado y probado |
 | 7    | RNF-06, RNF-07 | ✅ Implementado y probado |
 | 8    | RNF-04, RNF-07, RNF-10 (RNF-08 ⏳ CI) | ✅ Verificado con herramientas (Playwright/axe/Lighthouse/K6) |
-| 9    | HU-13, HU-17, HU-24, HU-25, HU-36, HU-40 (y brechas HU-11/HU-16/HU-18/HU-26) | ✅ Implementado y probado (pytest 111, vitest 38) |
+| 9    | HU-13, HU-17, HU-24, HU-25, HU-36, HU-40 (y cierre CA de HU-01/HU-11/HU-15/HU-16/HU-18/HU-20/HU-22/HU-26) | ✅ Implementado y probado (pytest 116, vitest 45) |
 
 ## FASE 5 — trazabilidad verificada
 
@@ -76,6 +76,9 @@ Decisiones técnicas (interpretación documentada, aprobada para FASE 6):
     (422 si es incorrecta o si falta alguno de los dos campos).
   - CA-15.3: DNI y correo son **inmutables por el propio usuario**; el esquema usa
     `extra="forbid"`, por lo que intentar enviarlos produce 422.
+    > **Actualizado en FASE 9:** el workbook (HU-15/CA-15.2) exige que el paciente pueda
+    > actualizar su **correo**; se habilitó su edición (409 si está en uso). El **DNI**
+    > permanece inmutable. Ver FASE 9.
   - La sesión activa se mantiene válida tras el cambio de contraseña (no se incrementa
     `token_version`); decisión documentada.
 - **RF-17 / HU-13 (revisión administrativa del triaje)**:
@@ -320,10 +323,23 @@ detectadas, con implementación y pruebas nuevas. Toda fila se rastrea a su CA.
 | HU-40 | CA-40.1–40.3       | `get_db`: rollback ante excepción (persistencia/aislamiento) · `session.py`   | `test_hu_extra.py` |
 | HU-11 | CA-11.2/11.5       | `POST /specialties`, `PATCH /specialties/{id}` — duplicado → 409              | `test_hu_extra.py` |
 | HU-16 | CA-16.2            | Sin profesionales para la especialidad (mensaje) · `Disponibilidad.tsx`       | `HuExtra.test.tsx` |
-| HU-18 | CA-18.2            | Sin especialidades registradas (mensaje) · `Disponibilidad/ReservarCita`      | `HuExtra.test.tsx` |
+| HU-18 | CA-18.2/18.3       | Sin especialidades (mensaje) + `GET /specialties/{id}` → 404 si no existe      | `HuExtra.test.tsx`, `test_hu_extra.py` |
 | HU-26 | CA-26.3            | Fecha no seleccionada al consultar horarios · `ReservarCita.tsx`              | `HuExtra.test.tsx` |
+| HU-15 | CA-15.2            | `PATCH /api/profile` — teléfono **y correo** actualizables (409 si repetido) · `Perfil.tsx` | `test_fase6_profile.py`, `test_hu_extra.py`, `Perfil.test.tsx` |
+| HU-01 | CA-01.2            | Alertas por campo faltante · `AuthPages.tsx` (registro)                       | `ValidacionCampos.test.tsx` |
+| HU-20 | CA-20.2            | Alertas por campo faltante · `AdminProfessionals.tsx`                         | `ValidacionCampos.test.tsx` |
+| HU-22 | CA-22.2            | Alertas por campo faltante · `AdminSpecialties.tsx`                           | `ValidacionCampos.test.tsx` |
+| HU-24 | CA-24.2            | Alertas por dato faltante · `AdminSchedules.tsx`                              | `ValidacionCampos.test.tsx` |
 
 Decisiones técnicas (interpretación documentada, aprobada para FASE 9):
+- **HU-15 / CA-15.2 (correo editable).** El workbook exige que el paciente actualice su
+  teléfono **y** su correo. Se **corrige** la interpretación de FASE 6 (que hacía el correo
+  inmutable): ahora `PATCH /api/profile` acepta `email` (con validación de formato y unicidad
+  → 409 si pertenece a otra cuenta). El **DNI sigue siendo inmutable** (`extra="forbid"` →
+  422). La sesión no se invalida (el token usa el `id`, no el correo).
+- **HU-01/20/22/24 (CA-x.2).** Los formularios muestran **alertas por campo** (`aria-invalid`
+  + `aria-describedby` + mensaje inline `role="alert"`) además del resumen; los formularios
+  usan `noValidate` para no depender de la validación nativa del navegador.
 - **HU-24 (solape de horarios = SUPUESTO).** El workbook no documenta cruces; se adoptó que
   **dos horarios activos del mismo profesional/día no pueden solaparse** (los huecos entre
   tramos se consideran pausas). `_hay_cruce()` compara intervalos `[inicio, fin)`;
@@ -340,8 +356,8 @@ Decisiones técnicas (interpretación documentada, aprobada para FASE 9):
   traducen `IntegrityError` a `409` (evita 500 por condicion de carrera).
 - **Sin cambios de esquema/migraciones** en esta ronda.
 
-**Verificación de regresión.** pytest **111/111** (90 base + 21 nuevas) y vitest **38/38**
-(30 base + 8 nuevas); `tsc -b` sin errores.
+**Verificación de regresión (cierre CA).** pytest **116/116**, vitest **45/45** y `tsc -b`
+sin errores. Cada CA del workbook tiene al menos una prueba que lo cita.
 
 ## Matriz funcional planificada (oficial)
 
