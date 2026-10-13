@@ -36,11 +36,43 @@ describe("PerfilPage (FASE 6, HU-15 / RF-03)", () => {
     vi.stubGlobal("fetch", fetchMock);
   });
 
-  it("muestra DNI y correo como no editables", () => {
+  it("muestra el DNI como no editable y el correo como editable (CA-15.2)", () => {
     renderPage();
 
     expect(fetchMock).not.toHaveBeenCalled(); // sin token, no hay llamadas de autenticación
     expect(screen.getByRole("heading", { name: /Mi perfil/ })).toBeTruthy();
+    expect(screen.getByLabelText("DNI (no editable)")).toBeDisabled();
+    expect(screen.getByLabelText("Correo electrónico")).not.toBeDisabled();
+  });
+
+  it("permite actualizar el correo electrónico (CA-15.2)", async () => {
+    fetchMock.mockResolvedValueOnce(apiResponse(USUARIO_ACTUALIZADO));
+
+    renderPage();
+
+    fireEvent.change(screen.getByLabelText("Correo electrónico"), {
+      target: { value: "nuevo@test.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(await screen.findByText("Sus datos se actualizaron correctamente.")).toBeTruthy();
+    const patchCall = fetchMock.mock.calls.find((call) => call[1] && call[1].method === "PATCH");
+    expect(patchCall).toBeDefined();
+    expect(patchCall![1].body).toContain('"email":"nuevo@test.com"');
+  });
+
+  it("rechaza un correo con formato inválido (CA-15.3)", async () => {
+    renderPage();
+
+    fireEvent.change(screen.getByLabelText("Correo electrónico"), {
+      target: { value: "correo-invalido" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Ingrese un correo electrónico válido.",
+    );
+    expect(fetchMock.mock.calls.some((call) => call[1] && call[1].method === "PATCH")).toBe(false);
   });
 
   it("actualiza datos y muestra confirmación (CA-15.1)", async () => {
