@@ -143,7 +143,7 @@ def test_cambio_de_email_200(client: TestClient, db: Session) -> None:
 # Cambio de contraseña (CA-15.2 / decisión documentada: la sesión se mantiene)
 # ---------------------------------------------------------------------------
 def test_cambio_de_contraseña_con_clave_actual(client: TestClient, db: Session) -> None:
-    usuario = _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000017")
+    _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000017")
     tok = _token(client, "pac@test.com")
 
     resp = _patch(client, tok, {"current_password": PASSWORD, "new_password": NUEVA_CLAVE})

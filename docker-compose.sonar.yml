@@ -1,0 +1,42 @@
+# SonarQube local para RNF-08 (FASE 9).
+#
+# Uso:
+#   docker compose -f docker-compose.sonar.yml up -d
+#   powershell -File scripts/sonar-local.ps1
+#   docker compose -f docker-compose.sonar.yml down
+#
+# SonarQube 9.9 LTS es la última versión con base H2 embebida, suficiente para
+# análisis local/CI. No usar esta configuración como servidor de producción.
+
+services:
+  sonarqube:
+    image: sonarqube:9.9-community
+    container_name: saludfacil_sonarqube
+    ports:
+      - "9000:9000"
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+      # Permite que el scanner y la consulta del quality gate se ejecuten sin token
+      # en el entorno local/CI. En un servidor real debe dejarse en true.
+      SONAR_FORCEAUTHENTICATION: "false"
+    volumes:
+      - sonar_data:/opt/sonarqube/data
+      - sonar_extensions:/opt/sonarqube/extensions
+      - sonar_logs:/opt/sonarqube/logs
+    mem_limit: 2g
+    healthcheck:
+      # La imagen de SonarQube no incluye curl; usa wget (busybox).
+      test:
+        [
+          "CMD-SHELL",
+          "wget -qO- http://localhost:9000/api/system/status | grep -q '\"status\":\"UP\"'",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+volumes:
+  sonar_data:
+  sonar_extensions:
+  sonar_logs:

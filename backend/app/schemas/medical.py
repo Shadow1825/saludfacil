@@ -1,6 +1,6 @@
 """Esquemas del catálogo médico (FASE 3): especialidades, profesionales y horarios."""
 
-from datetime import datetime, time
+from datetime import time
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 

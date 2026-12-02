@@ -147,7 +147,7 @@ def test_hu13_ca132_profesional_no_actualiza_cita_ajena_403(client: TestClient, 
 
     esp = client.post("/api/specialties", json={"nombre": "Cardiología"}, headers=_auth(admin_tok)).json()
     prof_a = _crear_profesional(client, admin_tok, "70000001", "doca@test.com", esp["id"])
-    prof_b = _crear_profesional(client, admin_tok, "70000002", "docb@test.com", esp["id"])
+    _crear_profesional(client, admin_tok, "70000002", "docb@test.com", esp["id"])
     assert _crear_horario(client, admin_tok, prof_a["id"], 1).status_code == 201
     prof_b_tok = _token(client, "docb@test.com")
 

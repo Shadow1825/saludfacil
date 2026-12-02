@@ -14,8 +14,9 @@
 | 5    | RF-12, RF-13, RF-14, RF-15, RF-16 | ✅ Implementado y probado |
 | 6    | RF-03, RF-17 | ✅ Implementado y probado |
 | 7    | RNF-06, RNF-07 | ✅ Implementado y probado |
-| 8    | RNF-04, RNF-07, RNF-10 (RNF-08 ⏳ CI) | ✅ Verificado con herramientas (Playwright/axe/Lighthouse/K6) |
-| 9    | HU-13, HU-17, HU-24, HU-25, HU-36, HU-40 (y cierre CA de HU-01/HU-11/HU-15/HU-16/HU-18/HU-20/HU-22/HU-26) | ✅ Implementado y probado (pytest 116, vitest 45) |
+| 8    | RNF-04, RNF-07, RNF-10 | ✅ Verificado con herramientas (Playwright/axe/Lighthouse/K6) |
+| 9    | HU-13, HU-17, HU-24, HU-25, HU-36, HU-40 (y cierre CA de HU-01/HU-11/HU-15/HU-16/HU-18/HU-20/HU-22/HU-26) | ✅ Implementado y probado (pytest 123, vitest 49) |
+| 9    | RNF-08, RNF-10 (CI/CD) | ✅ SonarQube + GitHub Actions + pipeline CI/CD (ver más abajo) |
 
 ## FASE 5 — trazabilidad verificada
 
@@ -276,13 +277,11 @@ encima de los núcleos efectivos del VM Docker (6 workers) empeoró (4.02 s); co
 `docker-compose.yml` (variable `UVICORN_WORKERS`, por defecto 4). Log de la corrida final
 en `docs/fase8/k6-final.log`.
 
-**Análisis estático (SonarQube, RNF-08) — timebox / diferido.** El equipo local no
-dispone de Java y el disco C: quedó con menos de 2 GB libres, impidiendo levantar el
-servidor SonarQube (requiere imagen ~500 MB + heap propio + base de datos). Procedimiento
-documentado para ejecutarlo en CI (FASE 9): servidor `sonarqube:lts-community` y scanner
-`sonarsource/sonar-scanner-cli` (ambos contenedores, sin Java local), con objetivo de
-mantenibilidad **A** (RNF-08): estructura por capas ya modular (`models`/`schemas`/`routes`/
-`core`), sin duplicación evidente de seguridad. La corrida queda registrada como pendiente.
+**Análisis estático (SonarQube, RNF-08) — ejecutado en FASE 9.** El procedimiento Docker
+(servidor `sonarqube:9.9-community` + scanner `sonarsource/sonar-scanner-cli`, sin Java
+local) se ejecutó en FASE 9 con resultados reales; el detalle está en la sección
+«FASE 9 — CI/CD, SonarQube y pipeline (RNF-08)». Mantenibilidad, fiabilidad y seguridad
+**A**, cobertura **72,2 %**, duplicación **0,0 %**, **0** bugs y **0** vulnerabilidades.
 
 **Higiene de datos de prueba.** Las corridas de K6 reservan citas **futuras** reales para
 usuarios `k6carga*@test.com`, y la suite e2e crea usuarios `e2e*`. Antes de una
@@ -356,8 +355,46 @@ Decisiones técnicas (interpretación documentada, aprobada para FASE 9):
   traducen `IntegrityError` a `409` (evita 500 por condicion de carrera).
 - **Sin cambios de esquema/migraciones** en esta ronda.
 
-**Verificación de regresión (cierre CA).** pytest **116/116**, vitest **45/45** y `tsc -b`
+**Verificación de regresión (cierre CA).** pytest **123/123**, vitest **49/49** y `tsc -b`
 sin errores. Cada CA del workbook tiene al menos una prueba que lo cita.
+
+## FASE 9 — CI/CD, SonarQube y pipeline (RNF-08)
+
+**Alcance.** Se reemplazó la plantilla de CI por un pipeline real y se ejecutó el
+análisis estático con SonarQube. Todas las cifras de esta sección son mediciones
+locales conservadas en `docs/fase9/`.
+
+**Integración continua (`.github/workflows/ci.yml`).** Jobs: `backend` (Ruff
+`E4,E7,E9,F` + pytest-cov con umbral 70 %), `frontend` (`npm ci` + Vitest con cobertura +
+build), `e2e` (Docker Compose + seed + Playwright en Chromium, Edge, Firefox y axe),
+`docker` (buildx), `sonar` (SonarQube + quality gate) y `summary`.
+
+**Entrega continua (`.github/workflows/cd.yml`).** Al pasar CI en `main` publica
+`ghcr.io/<owner>/saludfacil-backend` y `...-frontend` (etiqueta del commit y `latest`);
+el job `deploy` solo corre con `DEPLOY_ENABLED=true` y actualiza
+`docker-compose.prod.yml` por SSH.
+
+**Resultados medidos (FASE 9).**
+
+| Requisito | Herramienta | Criterio | Resultado |
+|-----------|-------------|----------|-----------|
+| RNF-08 | SonarQube 9.9 | mantenibilidad/fiabilidad/seguridad A; cobertura ≥ 70 %; duplicación ≤ 5 %; 0 bugs; 0 vulnerabilidades | **A / A / A**, cobertura **72,2 %**, duplicación **0,0 %**, **0** bugs, **0** vulnerabilidades; gate `SaludFacil`: **OK** |
+| — | Ruff | sin hallazgos `E4,E7,E9,F` | `All checks passed!` |
+| — | pytest-cov | cobertura backend ≥ 70 % | **123** pruebas, **86,33 %** |
+| — | Vitest | cobertura frontend (líneas 60 %) | **49** pruebas, líneas **65,36 %**, ramas **79,62 %**, funciones **71,51 %** |
+| RNF-10 | Playwright | 3 navegadores + axe | **14/14** en Chromium, Edge, Firefox y axe |
+| — | Docker | imágenes construibles | backend **295 MB**, frontend **74,2 MB** |
+
+**Verificación.** `scripts/ci-local.ps1` reproduce el pipeline desde Windows; su corrida
+completa (lint, unitarias, cobertura, build, Docker y E2E) terminó **OK**
+(`docs/fase9/ci-local-resumen.md`). `scripts/sonar_local.py` levanta el servidor, crea y
+asigna el quality gate, ejecuta el scanner y guarda la evidencia
+(`docs/fase9/sonar-evidencia.json`).
+
+**Limitación registrada.** La ejecución remota en GitHub Actions no se realizó (repositorio
+privado y `gh` sin autenticar en el entorno de trabajo); se validó el YAML y se ejecutaron
+localmente los comandos equivalentes. El despliegue automático requiere host y *secrets*
+aún no definidos. Detalle en `docs/fase9/README.md`.
 
 ## Matriz funcional planificada (oficial)
 

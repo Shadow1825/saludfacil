@@ -173,7 +173,7 @@ def _post_triaje(client: TestClient, token: str, cita_id: int, sintomas: list[di
 # RF-12 / HU-07 / CA-07.x — REGISTRO Y CLASIFICACIÓN
 # ---------------------------------------------------------------------------
 def test_registro_triaje_alta_201(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     paciente = _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000003")
     esp_id, prof_id, _, _ = _especialidad_y_profesional(db, "doc@test.com", "20000004")
     cita = _crear_cita(db, paciente.id, prof_id, esp_id, _fecha_futura())
@@ -204,9 +204,9 @@ def test_registro_triaje_baja_solo_leves() -> None:
 
 
 def test_registro_triaje_cita_de_otro_paciente_403(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     p1 = _crear_usuario(db, "p1@test.com", UserRole.PACIENTE, "20000003")
-    p2 = _crear_usuario(db, "p2@test.com", UserRole.PACIENTE, "20000004")
+    _crear_usuario(db, "p2@test.com", UserRole.PACIENTE, "20000004")
     esp_id, prof_id, _, _ = _especialidad_y_profesional(db, "doc@test.com", "20000005")
     cita = _crear_cita(db, p1.id, prof_id, esp_id, _fecha_futura())
     tok2 = _token(client, "p2@test.com")
@@ -216,7 +216,7 @@ def test_registro_triaje_cita_de_otro_paciente_403(client: TestClient, db: Sessi
 
 
 def test_registro_triaje_rol_no_paciente_403(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     p = _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000003")
     esp_id, prof_id, _, _ = _especialidad_y_profesional(db, "doc@test.com", "20000004")
     cita = _crear_cita(db, p.id, prof_id, esp_id, _fecha_futura())
@@ -227,7 +227,7 @@ def test_registro_triaje_rol_no_paciente_403(client: TestClient, db: Session) ->
 
 
 def test_registro_triaje_sintomas_vacios_422(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     p = _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000003")
     esp_id, prof_id, _, _ = _especialidad_y_profesional(db, "doc@test.com", "20000004")
     cita = _crear_cita(db, p.id, prof_id, esp_id, _fecha_futura())
@@ -241,7 +241,7 @@ def test_registro_triaje_sintomas_vacios_422(client: TestClient, db: Session) ->
 
 
 def test_registro_triaje_sintoma_invalido_422(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     p = _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000003")
     esp_id, prof_id, _, _ = _especialidad_y_profesional(db, "doc@test.com", "20000004")
     cita = _crear_cita(db, p.id, prof_id, esp_id, _fecha_futura())
@@ -253,7 +253,7 @@ def test_registro_triaje_sintoma_invalido_422(client: TestClient, db: Session) -
 
 
 def test_registro_triaje_intensa_no_canonica_422(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     p = _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000003")
     esp_id, prof_id, _, _ = _especialidad_y_profesional(db, "doc@test.com", "20000004")
     cita = _crear_cita(db, p.id, prof_id, esp_id, _fecha_futura())
@@ -268,7 +268,7 @@ def test_registro_triaje_intensa_no_canonica_422(client: TestClient, db: Session
 
 
 def test_registro_triaje_cita_cancelada_o_pasada_422(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     p = _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000003")
     esp_id, prof_id, _, _ = _especialidad_y_profesional(db, "doc@test.com", "20000004")
     tok = _token(client, "pac@test.com")
@@ -289,7 +289,7 @@ def test_registro_triaje_cita_inexistente_404(client: TestClient, db: Session) -
 
 
 def test_registro_triaje_duplicado_por_cita_409(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     p = _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000003")
     esp_id, prof_id, _, _ = _especialidad_y_profesional(db, "doc@test.com", "20000004")
     cita = _crear_cita(db, p.id, prof_id, esp_id, _fecha_futura())

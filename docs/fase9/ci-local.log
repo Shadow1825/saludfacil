@@ -1,0 +1,518 @@
+﻿
+=== Ruff (backend y tests) ===
+All checks passed!
+OK: Ruff (backend y tests) (3.3 s)
+
+=== pytest + cobertura (umbral 70 %) ===
+........................................................................ [ 58%]
+...................................................                      [100%]
+============================== warnings summary ===============================
+backend\.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/backend/test_exposicion.py::test_reserva_de_cita_exitosa
+  D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\tests\backend\test_exposicion.py:57: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    hoy = datetime.utcnow().date()
+
+tests/backend/test_fase4_appointments.py: 10 warnings
+  D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\tests\backend\test_fase4_appointments.py:53: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    hoy = datetime.utcnow().date()
+
+tests/backend/test_fase4_appointments.py::test_reserva_fecha_pasada_422
+  D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\tests\backend\test_fase4_appointments.py:152: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    ayer = (datetime.utcnow().date() - timedelta(days=1)).isoformat()
+
+tests/backend/test_fase5_triage.py: 16 warnings
+  D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\tests\backend\test_fase5_triage.py:125: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return (datetime.utcnow().date() + timedelta(days=30)).isoformat()
+
+tests/backend/test_fase5_triage.py::test_registro_triaje_cita_cancelada_o_pasada_422
+  D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\tests\backend\test_fase5_triage.py:280: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    pasada = _crear_cita(db, p.id, prof_id, esp_id, (datetime.utcnow().date() - timedelta(days=5)).isoformat())
+
+tests/backend/test_fase6_revision.py::test_triaje_nuevo_nace_pendiente
+tests/backend/test_fase6_revision.py::test_admin_marca_revisado_200
+tests/backend/test_fase6_revision.py::test_admin_marca_descartado_200
+tests/backend/test_fase6_revision.py::test_admin_cambia_estado_despues_de_revisar
+tests/backend/test_fase6_revision.py::test_paciente_no_puede_revisar_403
+tests/backend/test_fase6_revision.py::test_profesional_no_puede_revisar_403
+tests/backend/test_fase6_revision.py::test_estado_invalido_422
+  D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\tests\backend\test_fase6_revision.py:52: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return (datetime.utcnow().date() + timedelta(days=30)).isoformat()
+
+tests/backend/test_hu_extra.py::test_hu15_ca152_paciente_actualiza_telefono_y_correo
+  D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\backend\.venv\Lib\site-packages\starlette\middleware\errors.py:151: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001E9B81C75B0>
+    await self.app(scope, receive, send)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.13.7-final-0 _______________
+
+Name                                     Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------
+backend\app\__init__.py                      2      0   100%
+backend\app\api\__init__.py                  2      0   100%
+backend\app\api\deps.py                      0      0   100%
+backend\app\api\routes\__init__.py           2      0   100%
+backend\app\api\routes\appointments.py     161     18    89%   84-85, 112, 149-151, 176, 183, 185, 187, 230, 250, 259, 261, 267-269, 296
+backend\app\api\routes\auth.py              44      3    93%   72-74
+backend\app\api\routes\health.py            18      2    89%   24-26
+backend\app\api\routes\medical.py          222     63    72%   55-57, 90, 92-96, 101-103, 113-127, 136, 159-161, 176, 179, 181-184, 189, 191, 193, 196-198, 213-217, 252, 269-271, 285, 287, 289, 293, 304, 310-312, 404-417
+backend\app\api\routes\profile.py           36      0   100%
+backend\app\api\routes\triage.py            99      6    94%   37, 43, 121, 134, 143-144
+backend\app\api\routes\users.py             54      8    85%   27, 76-78, 98, 105, 107, 109
+backend\app\core\__init__.py                 2      0   100%
+backend\app\core\config.py                  18      0   100%
+backend\app\core\logging.py                 18      0   100%
+backend\app\db\base.py                       5      0   100%
+backend\app\db\session.py                   14      0   100%
+backend\app\main.py                         51      0   100%
+backend\app\models\__init__.py               5      0   100%
+backend\app\models\appointment.py           28      0   100%
+backend\app\models\medical.py               36      1    97%   100
+backend\app\models\triage.py                23      0   100%
+backend\app\models\user.py                  23      0   100%
+backend\app\schemas\__init__.py              6      0   100%
+backend\app\schemas\appointment.py          36      2    94%   14-15
+backend\app\schemas\auth.py                 59      4    93%   15-16, 33, 41
+backend\app\schemas\medical.py              88      2    98%   59, 65
+backend\app\schemas\profile.py              27      1    96%   44
+backend\app\schemas\triage.py               36      0   100%
+backend\app\seed.py                         50     50     0%   7-187
+backend\app\services\__init__.py             2      0   100%
+backend\app\services\security.py            49      9    82%   36-37, 60-67, 90-91, 98
+backend\app\services\triage.py              20      0   100%
+----------------------------------------------------------------------
+TOTAL                                     1236    169    86%
+Coverage XML written to file coverage.xml
+Required test coverage of 70% reached. Total coverage: 86.33%
+123 passed, 38 warnings in 103.93s (0:01:43)
+OK: pytest + cobertura (umbral 70 %) (109.7 s)
+
+=== npm ci (frontend) ===
+npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+npm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+
+added 349 packages, and audited 350 packages in 2m
+
+63 packages are looking for funding
+  run `npm fund` for details
+
+17 vulnerabilities (9 moderate, 5 high, 3 critical)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+OK: npm ci (frontend) (137.1 s)
+
+=== Vitest + cobertura (frontend) ===
+
+> saludfacil-frontend@0.1.0 test:coverage
+> vitest run --coverage
+
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mD:/Mis_descargas/documentos/Calidad y Pruebas de Software/saludfacil/frontend[39m
+      [2mCoverage enabled with [22m[33mv8[39m
+
+[90mstderr[2m | src/pages/MisCitas.test.tsx[2m > [22m[2mMisCitasPage (HU-06 / CA-06.2)[2m > [22m[2mcancela solo despu├®s de confirmar en el di├ílogo (CA-06.2/CA-06.3)
+[22m[39mWarning: An update to MisCitasPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at MisCitasPage (D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\frontend\src\pages\MisCitas.tsx:17:51)
+Warning: An update to MisCitasPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at MisCitasPage (D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\frontend\src\pages\MisCitas.tsx:17:51)
+Warning: An update to MisCitasPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at MisCitasPage (D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\frontend\src\pages\MisCitas.tsx:17:51)
+Warning: An update to MisCitasPage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at MisCitasPage (D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\frontend\src\pages\MisCitas.tsx:17:51)
+
+[90mstderr[2m | src/pages/ValidacionCampos.test.tsx[2m > [22m[2mRegistro de paciente ÔÇö HU-01 / CA-01.2 (alertas en campos faltantes)[2m > [22m[2mse├▒ala cada campo obligatorio vac├¡o al intentar registrar (CA-01.2)
+[22m[39mÔÜá´©Å React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+ÔÜá´©Å React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ [32mÔ£ô[39m src/pages/AdminTriajes.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 630[2mms[22m[39m
+   [33m[2mÔ£ô[22m[39m AdminTriajesPage (FASE 6, HU-13 / RF-17)[2m > [22mlista triajes con su estado de revisi├│n (CA-13.1/CA-13.2) [33m354[2mms[22m[39m
+ [32mÔ£ô[39m src/pages/Triaje.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 742[2mms[22m[39m
+   [33m[2mÔ£ô[22m[39m TriajePage (FASE 5, HU-07 / RF-12)[2m > [22mregistra s├¡ntomas y muestra la clasificaci├│n inicial como no-diagn├│stico [33m603[2mms[22m[39m
+ [32mÔ£ô[39m src/pages/MisCitas.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 710[2mms[22m[39m
+   [33m[2mÔ£ô[22m[39m MisCitasPage (HU-06 / CA-06.2)[2m > [22msolicita confirmaci├│n antes de cancelar (CA-06.2) [33m395[2mms[22m[39m
+ [32mÔ£ô[39m src/pages/Perfil.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 950[2mms[22m[39m
+   [33m[2mÔ£ô[22m[39m PerfilPage (FASE 6, HU-15 / RF-03)[2m > [22mmuestra el DNI como no editable y el correo como editable (CA-15.2) [33m318[2mms[22m[39m
+ [32mÔ£ô[39m src/pages/HuExtra.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1047[2mms[22m[39m
+   [33m[2mÔ£ô[22m[39m ProfesionalCitasPage ÔÇö HU-13 / CA-13.1 (actualiza el estado de su cita)[2m > [22mmarca la cita asignada como ┬½Atendida┬╗ (CA-13.1) [33m415[2mms[22m[39m
+ [32mÔ£ô[39m src/pages/ReservarCita.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1146[2mms[22m[39m
+   [33m[2mÔ£ô[22m[39m ReservarCitaPage (FASE 4, HU-04 / RF-09)[2m > [22mreserva una cita a partir de especialidad, profesional y fecha (CA-04.x) [33m643[2mms[22m[39m
+ [32mÔ£ô[39m src/pages/ValidacionCampos.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1314[2mms[22m[39m
+   [33m[2mÔ£ô[22m[39m Registro de paciente ÔÇö HU-01 / CA-01.2 (alertas en campos faltantes)[2m > [22mse├▒ala cada campo obligatorio vac├¡o al intentar registrar (CA-01.2) [33m533[2mms[22m[39m
+   [33m[2mÔ£ô[22m[39m Gesti├│n admin de profesionales ÔÇö HU-20 / CA-20.2 (se├▒ala el campo vac├¡o)[2m > [22mse├▒ala formatos inv├ílidos antes de llamar al servidor (DNI, tel├®fono y contrase├▒a) [33m332[2mms[22m[39m
+ [32mÔ£ô[39m src/api/client.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 20[2mms[22m[39m
+ [32mÔ£ô[39m src/pages/Disponibilidad.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[90m 289[2mms[22m[39m
+ [32mÔ£ô[39m src/pages/MisTriajes.test.tsx [2m([22m[2m1 test[22m[2m)[22m[90m 175[2mms[22m[39m
+[90mstderr[2m | src/pages/Fase7A11y.test.tsx[2m > [22m[2mAccesibilidad y responsive (FASE 7, RNF-07)[2m > [22m[2mlas p├íginas de autenticaci├│n exponen un main accesible y saltable
+[22m[39mÔÜá´©Å React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+ÔÜá´©Å React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ [32mÔ£ô[39m src/pages/Fase7A11y.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 457[2mms[22m[39m
+[90mstderr[2m | src/pages/Exposicion.test.tsx[2m > [22m[2mPruebas breves para la exposici├│n (frontend)[2m > [22m[2mLogin muestra los campos de correo y contrase├▒a
+[22m[39mÔÜá´©Å React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+ÔÜá´©Å React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ [32mÔ£ô[39m src/pages/Exposicion.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 576[2mms[22m[39m
+   [33m[2mÔ£ô[22m[39m Pruebas breves para la exposici├│n (frontend)[2m > [22mLogin muestra los campos de correo y contrase├▒a [33m315[2mms[22m[39m
+[90mstderr[2m | src/pages/Home.test.tsx[2m > [22m[2mHomePage[2m > [22m[2mmuestra el t├¡tulo del sistema
+[22m[39mWarning: An update to HomePage inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://reactjs.org/link/wrap-tests-with-act
+    at HomePage (D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\frontend\src\pages\Home.tsx:29:53)
+
+[90mstderr[2m | src/pages/AuthPages.test.tsx[2m > [22m[2mAuthPages (FASE 2)[2m > [22m[2mLogin muestra los campos de correo y contrase├▒a
+[22m[39mÔÜá´©Å React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+ÔÜá´©Å React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+
+ [32mÔ£ô[39m src/pages/AuthPages.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 542[2mms[22m[39m
+   [33m[2mÔ£ô[22m[39m AuthPages (FASE 2)[2m > [22mLogin muestra los campos de correo y contrase├▒a [33m352[2mms[22m[39m
+ [32mÔ£ô[39m src/pages/Home.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 474[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m14 passed[39m[22m[90m (14)[39m
+[2m      Tests [22m [1m[32m49 passed[39m[22m[90m (49)[39m
+[2m   Start at [22m 15:40:26
+[2m   Duration [22m 15.47s[2m (transform 1.94s, setup 10.09s, collect 10.80s, tests 9.07s, environment 51.84s, prepare 6.42s)[22m
+
+[34m % [39m[2mCoverage report from [22m[33mv8[39m
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   65.36 |    79.62 |   71.51 |   65.36 |                   
+ src               |       0 |        0 |       0 |       0 |                   
+  App.tsx          |       0 |        0 |       0 |       0 | 1-173             
+ src/api           |   76.71 |    75.43 |   71.05 |   76.71 |                   
+  appointments.ts  |     100 |       60 |     100 |     100 | 50-53             
+  auth.ts          |      50 |      100 |      20 |      50 | ...38,41-42,49-50 
+  client.ts        |   96.96 |    78.78 |     100 |   96.96 | 94-95,110         
+  medical.ts       |   68.42 |    77.77 |   53.84 |   68.42 | ...75,83-84,87-91 
+  triage.ts        |     100 |      100 |     100 |     100 |                   
+  users.ts         |       0 |        0 |       0 |       0 | 1-32              
+ src/auth          |   28.12 |    54.54 |      50 |   28.12 |                   
+  AuthContext.tsx  |   54.54 |    66.66 |     100 |   54.54 | ...65,69-76,90-91 
+  GuestRoute.tsx   |       0 |        0 |       0 |       0 | 1-23              
+  ...ctedRoute.tsx |       0 |        0 |       0 |       0 | 1-39              
+ src/components    |   88.84 |    89.47 |    87.5 |   88.84 |                   
+  Badge.tsx        |     100 |      100 |     100 |     100 |                   
+  ...irmDialog.tsx |   69.76 |    91.66 |      50 |   69.76 | 41-71             
+  ServiceIcon.tsx  |     100 |      100 |     100 |     100 |                   
+  SkipLink.tsx     |     100 |      100 |     100 |     100 |                   
+  StatusBadge.tsx  |     100 |    66.66 |     100 |     100 | 32                
+ src/pages         |   68.06 |    80.53 |   71.92 |   68.06 |                   
+  AdminCitas.tsx   |   78.57 |    52.94 |      25 |   78.57 | ...76,103,202-211 
+  ...essionals.tsx |   61.53 |       90 |   85.71 |   61.53 | ...34-143,219-269 
+  ...Schedules.tsx |   62.06 |       80 |      40 |   62.06 | ...12-121,193-229 
+  ...ecialties.tsx |   53.84 |    72.22 |      60 |   53.84 | ...,87-89,110-144 
+  AdminTriajes.tsx |   95.87 |    68.75 |      75 |   95.87 | 21,39-40,58       
+  AdminUsers.tsx   |       0 |        0 |       0 |       0 | 1-236             
+  AuthPages.tsx    |   88.64 |    89.47 |      80 |   88.64 | ...45-147,173-181 
+  Dashboard.tsx    |       0 |        0 |       0 |       0 | 1-284             
+  ...nibilidad.tsx |    92.2 |    84.84 |     100 |    92.2 | ...50,58-61,75-77 
+  Home.tsx         |     100 |       75 |     100 |     100 | 44,115-123        
+  MisCitas.tsx     |   78.26 |    73.68 |     100 |   78.26 | ...-48,72,118-143 
+  MisTriajes.tsx   |   98.21 |    77.77 |     100 |   98.21 | 34                
+  Perfil.tsx       |   94.15 |    70.83 |   88.88 |   94.15 | ...51-53,55-57,66 
+  ...onalCitas.tsx |   96.87 |    79.16 |   71.42 |   96.87 | 25,43-44,52-53    
+  ReservarCita.tsx |   96.13 |       84 |     100 |   96.13 | 38-40,53-54,68-69 
+  Triaje.tsx       |   92.97 |     87.5 |   63.63 |   92.97 | ...64-65,68-70,83 
+-------------------|---------|----------|---------|---------|-------------------
+OK: Vitest + cobertura (frontend) (17.8 s)
+
+=== Build de produccion (frontend) ===
+
+> saludfacil-frontend@0.1.0 build
+> tsc -b && vite build
+
+[36mvite v6.4.3 [32mbuilding for production...[36m[39m
+transforming...
+[32mÔ£ô[39m 62 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                                [39m[1m[2m  0.53 kB[22m[1m[22m[2m Ôöé gzip:  0.33 kB[22m
+[2mdist/[22m[32massets/InterTightVariable-DX-nOvPD.woff2  [39m[1m[2m 44.87 kB[22m[1m[22m
+[2mdist/[22m[32massets/InterVariable-Dx4kXJAl.woff2       [39m[1m[2m 48.26 kB[22m[1m[22m
+[2mdist/[22m[35massets/index-CaPFMV3m.css                 [39m[1m[2m 30.94 kB[22m[1m[22m[2m Ôöé gzip:  6.87 kB[22m
+[2mdist/[22m[36massets/index-rUIyhdiN.js                  [39m[1m[2m253.79 kB[22m[1m[22m[2m Ôöé gzip: 72.51 kB[22m
+[32mÔ£ô built in 1.46s[39m
+OK: Build de produccion (frontend) (7.9 s)
+
+=== Docker Compose up --build (E2E) ===
+ Image saludfacil-backend Building 
+ Image saludfacil-frontend Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.24kB 0.1s done
+#1 DONE 0.1s
+
+#2 [backend internal] load build definition from Dockerfile
+#2 transferring dockerfile: 30B 0.0s
+#2 transferring dockerfile: 639B 0.1s done
+#2 DONE 0.6s
+
+#3 [frontend internal] load build definition from Dockerfile
+#3 transferring dockerfile: 518B 0.0s done
+#3 DONE 1.0s
+
+#4 [backend internal] load metadata for docker.io/library/python:3.13-slim
+#4 ...
+
+#5 [auth] library/python:pull token for registry-1.docker.io
+#5 DONE 0.0s
+
+#6 [auth] library/node:pull token for registry-1.docker.io
+#6 DONE 0.0s
+
+#7 [auth] library/nginx:pull token for registry-1.docker.io
+#7 DONE 0.0s
+
+#8 [frontend internal] load metadata for docker.io/library/node:20-alpine
+#8 ...
+
+#9 [frontend internal] load metadata for docker.io/library/nginx:1.27-alpine
+#9 DONE 2.6s
+
+#8 [frontend internal] load metadata for docker.io/library/node:20-alpine
+#8 DONE 2.7s
+
+#4 [backend internal] load metadata for docker.io/library/python:3.13-slim
+#4 DONE 3.0s
+
+#10 [backend internal] load .dockerignore
+#10 transferring context:
+#10 transferring context: 163B 0.1s done
+#10 ...
+
+#11 [frontend internal] load .dockerignore
+#11 transferring context: 145B 0.1s done
+#11 DONE 0.5s
+
+#10 [backend internal] load .dockerignore
+#10 DONE 0.7s
+
+#12 [frontend internal] load build context
+#12 DONE 0.0s
+
+#13 [frontend build 1/6] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#13 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#13 ...
+
+#14 [backend internal] load build context
+#14 transferring context: 3.95kB 0.3s done
+#14 DONE 1.0s
+
+#15 [backend 1/6] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#15 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#15 ...
+
+#13 [frontend build 1/6] FROM docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+#13 resolve docker.io/library/node:20-alpine@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293 2.0s done
+#13 DONE 2.1s
+
+#12 [frontend internal] load build context
+#12 ...
+
+#16 [frontend stage-1 1/3] FROM docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+#16 resolve docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10 2.0s done
+#16 DONE 2.4s
+
+#12 [frontend internal] load build context
+#12 ...
+
+#15 [backend 1/6] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#15 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 1.8s done
+#15 DONE 2.1s
+
+#17 [backend 2/6] WORKDIR /app
+#17 CACHED
+
+#18 [backend 3/6] RUN groupadd --system app && useradd --system --gid app app
+#18 CACHED
+
+#19 [backend 4/6] COPY requirements.txt .
+#19 CACHED
+
+#20 [backend 5/6] RUN pip install --no-cache-dir -r requirements.txt
+#20 CACHED
+
+#21 [backend 6/6] COPY app ./app
+#21 CACHED
+
+#12 [frontend internal] load build context
+#12 transferring context: 4.46kB 0.2s done
+#12 DONE 0.7s
+
+#22 [backend] exporting to image
+#22 exporting layers done
+#22 exporting manifest sha256:afd38971d432169087591c159ed6fcb2ab1f8d11f291edd89c2ec09b0dd7c442
+#22 ...
+
+#23 [frontend build 2/6] WORKDIR /app
+#23 CACHED
+
+#24 [frontend build 3/6] COPY package.json package-lock.json ./
+#24 CACHED
+
+#25 [frontend build 4/6] RUN npm ci
+#25 CACHED
+
+#26 [frontend build 5/6] COPY . .
+#26 CACHED
+
+#27 [frontend build 6/6] RUN npm run build
+#27 ...
+
+#22 [backend] exporting to image
+#22 exporting manifest sha256:afd38971d432169087591c159ed6fcb2ab1f8d11f291edd89c2ec09b0dd7c442 0.9s done
+#22 exporting config sha256:17904551a2f316b9230faaddd69ac2fe2377868d5abe5019dec7f7cac831bcd8 0.9s done
+#22 exporting attestation manifest sha256:c7e7c18d7dad18041af27884b02f4ac9af87cfabef10045f0c955c4b774c444e 0.9s done
+#22 exporting manifest list sha256:d454303928fab23be7571e5ed639d7a6712ed87e848d153fae0c75bddda899af 0.6s done
+#22 naming to docker.io/library/saludfacil-backend:latest 0.1s done
+#22 unpacking to docker.io/library/saludfacil-backend:latest 0.3s done
+#22 DONE 4.8s
+
+#27 [frontend build 6/6] RUN npm run build
+#27 ...
+
+#28 [backend] resolving provenance for metadata file
+#28 DONE 0.0s
+
+#27 [frontend build 6/6] RUN npm run build
+#27 9.223 
+#27 9.223 > saludfacil-frontend@0.1.0 build
+#27 9.223 > tsc -b && vite build
+#27 9.223 
+#27 20.87 vite v6.4.3 building for production...
+#27 21.01 transforming...
+#27 23.24 Ô£ô 62 modules transformed.
+#27 23.47 rendering chunks...
+#27 23.52 computing gzip size...
+#27 23.53 dist/index.html                                  0.53 kB Ôöé gzip:  0.33 kB
+#27 23.53 dist/assets/InterTightVariable-DX-nOvPD.woff2   44.87 kB
+#27 23.53 dist/assets/InterVariable-Dx4kXJAl.woff2        48.26 kB
+#27 23.53 dist/assets/index-CaPFMV3m.css                  30.94 kB Ôöé gzip:  6.87 kB
+#27 23.53 dist/assets/index-rUIyhdiN.js                  253.79 kB Ôöé gzip: 72.51 kB
+#27 23.53 Ô£ô built in 2.60s
+#27 DONE 24.5s
+
+#29 [frontend stage-1 2/3] COPY nginx.conf /etc/nginx/conf.d/default.conf
+#29 CACHED
+
+#30 [frontend stage-1 3/3] COPY --from=build /app/dist /usr/share/nginx/html
+#30 CACHED
+
+#31 [frontend] exporting to image
+#31 exporting layers
+#31 exporting layers done
+#31 exporting manifest sha256:7a8409229a6f4c386e9da97f6cebbbab643a7892eff6695021248831538c1f9f
+#31 exporting manifest sha256:7a8409229a6f4c386e9da97f6cebbbab643a7892eff6695021248831538c1f9f 0.4s done
+#31 exporting config sha256:69291d09de678b6b6917c1847fc7db2496ad76d97bf92d532710b4d99d5d61c1
+#31 exporting config sha256:69291d09de678b6b6917c1847fc7db2496ad76d97bf92d532710b4d99d5d61c1 0.4s done
+#31 exporting attestation manifest sha256:145a0f10053b04b2188e2702d7d19566071a9132a72c55f294908519acb4e276
+#31 exporting attestation manifest sha256:145a0f10053b04b2188e2702d7d19566071a9132a72c55f294908519acb4e276 0.4s done
+#31 exporting manifest list sha256:cbedf86be09ada879e225283cfc5fa0f2a5461f63a1fc9c8875206999275e2c0
+#31 exporting manifest list sha256:cbedf86be09ada879e225283cfc5fa0f2a5461f63a1fc9c8875206999275e2c0 0.4s done
+#31 naming to docker.io/library/saludfacil-frontend:latest
+#31 naming to docker.io/library/saludfacil-frontend:latest 0.1s done
+#31 unpacking to docker.io/library/saludfacil-frontend:latest
+#31 unpacking to docker.io/library/saludfacil-frontend:latest 0.2s done
+#31 DONE 2.6s
+
+#32 [frontend] resolving provenance for metadata file
+#32 DONE 0.0s
+ Image saludfacil-frontend Built 
+ Image saludfacil-backend Built 
+time="2026-11-13T15:41:39-05:00" level=warning msg="Found orphan containers (saludfacil_sonarqube) for this project. If you removed or renamed this service in your compose file, you can run this command with the --remove-orphans flag to clean it up."
+ Container saludfacil_postgres Recreate 
+ Container saludfacil_postgres Recreated 
+ Container saludfacil_backend Recreate 
+ Container saludfacil_backend Recreated 
+ Container saludfacil_frontend Recreate 
+ Container saludfacil_frontend Recreated 
+ Container saludfacil_postgres Starting 
+ Container saludfacil_postgres Started 
+ Container saludfacil_postgres Waiting 
+ Container saludfacil_postgres Healthy 
+ Container saludfacil_backend Starting 
+ Container saludfacil_backend Started 
+ Container saludfacil_frontend Starting 
+ Container saludfacil_frontend Started 
+OK: Docker Compose up --build (E2E) (74.1 s)
+
+=== Seed de datos ficticios ===
+Seed completado: usuarios, especialidades, profesionales y horarios ficticios.
+OK: Seed de datos ficticios (2.2 s)
+
+=== Playwright E2E (3 navegadores + axe) ===
+
+Running 14 tests using 1 worker
+
+  ok  1 [chromium] ÔÇ║ e2e\paciente.spec.ts:6:3 ÔÇ║ Flujo cr├¡tico del paciente (RF-01/07/09/10/12/13/03) ÔÇ║ registro ÔåÆ disponibilidad ÔåÆ reserva ÔåÆ mis citas ÔåÆ triaje ÔåÆ mi perfil (4.5s)
+  ok  2 [chromium] ÔÇ║ e2e\roles.spec.ts:6:3 ÔÇ║ Rol profesional ÔÇ║ consulta el triaje de la cita asignada (RF-16) (1.7s)
+  ok  3 [chromium] ÔÇ║ e2e\roles.spec.ts:16:3 ÔÇ║ Rol profesional ÔÇ║ consulta sus citas asignadas (HU-08 / RF-14) (1.5s)
+  ok  4 [chromium] ÔÇ║ e2e\roles.spec.ts:31:3 ÔÇ║ Rol administrador (RF-17 / FASE 6) ÔÇ║ marca como revisado un triaje pendiente (1.6s)
+  ok  5 [edge] ÔÇ║ e2e\paciente.spec.ts:6:3 ÔÇ║ Flujo cr├¡tico del paciente (RF-01/07/09/10/12/13/03) ÔÇ║ registro ÔåÆ disponibilidad ÔåÆ reserva ÔåÆ mis citas ÔåÆ triaje ÔåÆ mi perfil (3.5s)
+  ok  6 [edge] ÔÇ║ e2e\roles.spec.ts:6:3 ÔÇ║ Rol profesional ÔÇ║ consulta el triaje de la cita asignada (RF-16) (1.5s)
+  ok  7 [edge] ÔÇ║ e2e\roles.spec.ts:16:3 ÔÇ║ Rol profesional ÔÇ║ consulta sus citas asignadas (HU-08 / RF-14) (1.5s)
+  ok  8 [edge] ÔÇ║ e2e\roles.spec.ts:31:3 ÔÇ║ Rol administrador (RF-17 / FASE 6) ÔÇ║ marca como revisado un triaje pendiente (1.8s)
+  ok  9 [firefox] ÔÇ║ e2e\paciente.spec.ts:6:3 ÔÇ║ Flujo cr├¡tico del paciente (RF-01/07/09/10/12/13/03) ÔÇ║ registro ÔåÆ disponibilidad ÔåÆ reserva ÔåÆ mis citas ÔåÆ triaje ÔåÆ mi perfil (8.9s)
+  ok 10 [firefox] ÔÇ║ e2e\roles.spec.ts:6:3 ÔÇ║ Rol profesional ÔÇ║ consulta el triaje de la cita asignada (RF-16) (3.0s)
+  ok 11 [firefox] ÔÇ║ e2e\roles.spec.ts:16:3 ÔÇ║ Rol profesional ÔÇ║ consulta sus citas asignadas (HU-08 / RF-14) (1.9s)
+  ok 12 [firefox] ÔÇ║ e2e\roles.spec.ts:31:3 ÔÇ║ Rol administrador (RF-17 / FASE 6) ÔÇ║ marca como revisado un triaje pendiente (2.4s)
+  ok 13 [a11y-axe] ÔÇ║ e2e\accessibility.spec.ts:36:3 ÔÇ║ Auditor├¡a de accesibilidad con axe (RNF-07, WCAG 2.2 AA) ÔÇ║ p├íginas p├║blicas sin violaciones serias/cr├¡ticas de axe (1.8s)
+  ok 14 [a11y-axe] ÔÇ║ e2e\accessibility.spec.ts:42:3 ÔÇ║ Auditor├¡a de accesibilidad con axe (RNF-07, WCAG 2.2 AA) ÔÇ║ p├íginas autenticadas del paciente sin violaciones serias/cr├¡ticas de axe (3.4s)
+
+  14 passed (48.2s)
+OK: Playwright E2E (3 navegadores + axe) (51.1 s)
+
+Resumen: D:\Mis_descargas\documentos\Calidad y Pruebas de Software\saludfacil\docs\fase9\ci-local-resumen.md
