@@ -53,7 +53,7 @@ jobs:
 
       - name: Pruebas unitarias y cobertura (pytest-cov)
         run: |
-          pytest \
+          python -m pytest \
             --cov=app \
             --cov-report=term-missing \
             --cov-report=xml:coverage.xml \
