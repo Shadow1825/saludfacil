@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.main import unhandled_error_handler, validation_error_handler
+from app.main import unhandled_error_handler
 
 
 # ---------------------------------------------------------------------------
@@ -49,7 +49,7 @@ def test_422_no_expone_valores_enviados(client: TestClient, db: Session) -> None
 
 def test_422_error_desconocido_no_expone_valores(client: TestClient, db: Session) -> None:
     """Un campo inesperado (extra="forbid") tampoco devuelve el valor enviado."""
-    from tests.backend.test_fase6_profile import PASSWORD, _crear_usuario, _token
+    from tests.backend.test_fase6_profile import _crear_usuario, _token
 
     _crear_usuario(db, "pac@test.com")
     tok = _token(client, "pac@test.com")

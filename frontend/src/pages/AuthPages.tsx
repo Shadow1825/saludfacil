@@ -98,23 +98,39 @@ export function RegisterPage(): JSX.Element {
     password: "",
   });
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
   function update(field: keyof typeof values, value: string): void {
     setValues((prev) => ({ ...prev, [field]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  }
+
+  function validate(): Record<string, string> {
+    const errs: Record<string, string> = {};
+    if (!values.first_name.trim()) errs.first_name = "El nombre es obligatorio.";
+    if (!values.last_name.trim()) errs.last_name = "El apellido es obligatorio.";
+    if (!values.dni.trim()) errs.dni = "El DNI es obligatorio.";
+    else if (!/^\d{8}$/.test(values.dni.trim())) errs.dni = "El DNI debe contener exactamente 8 dígitos.";
+    if (!values.email.trim()) errs.email = "El correo electrónico es obligatorio.";
+    if (!values.phone.trim()) errs.phone = "El teléfono es obligatorio.";
+    if (!values.password) errs.password = "La contraseña es obligatoria.";
+    else if (values.password.length < 8) errs.password = "La contraseña debe tener al menos 8 caracteres.";
+    return errs;
   }
 
   async function handleSubmit(event: React.FormEvent): Promise<void> {
     event.preventDefault();
     setError(null);
-    const vacios = !values.first_name.trim() || !values.last_name.trim() || !values.dni.trim() ||
-      !values.email.trim() || !values.phone.trim() || !values.password;
-    if (vacios) {
-      setError("Todos los campos son obligatorios.");
-      return;
-    }
-    if (!/^\d{8}$/.test(values.dni.trim())) {
-      setError("El DNI debe contener exactamente 8 dígitos.");
+    const errs = validate();
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setError("Revise los campos señalados.");
       return;
     }
     setBusy(true);
@@ -143,9 +159,16 @@ export function RegisterPage(): JSX.Element {
               id="first_name"
               autoComplete="given-name"
               required
+              aria-invalid={fieldErrors.first_name ? true : undefined}
+              aria-describedby={fieldErrors.first_name ? "first_name-error" : undefined}
               value={values.first_name}
               onChange={(event) => update("first_name", event.target.value)}
             />
+            {fieldErrors.first_name && (
+              <small className="error" id="first_name-error" role="alert">
+                {fieldErrors.first_name}
+              </small>
+            )}
           </div>
 
           <div className="field">
@@ -154,9 +177,16 @@ export function RegisterPage(): JSX.Element {
               id="last_name"
               autoComplete="family-name"
               required
+              aria-invalid={fieldErrors.last_name ? true : undefined}
+              aria-describedby={fieldErrors.last_name ? "last_name-error" : undefined}
               value={values.last_name}
               onChange={(event) => update("last_name", event.target.value)}
             />
+            {fieldErrors.last_name && (
+              <small className="error" id="last_name-error" role="alert">
+                {fieldErrors.last_name}
+              </small>
+            )}
           </div>
 
           <div className="field">
@@ -167,9 +197,16 @@ export function RegisterPage(): JSX.Element {
               maxLength={8}
               autoComplete="off"
               required
+              aria-invalid={fieldErrors.dni ? true : undefined}
+              aria-describedby={fieldErrors.dni ? "dni-error" : undefined}
               value={values.dni}
               onChange={(event) => update("dni", event.target.value)}
             />
+            {fieldErrors.dni && (
+              <small className="error" id="dni-error" role="alert">
+                {fieldErrors.dni}
+              </small>
+            )}
           </div>
 
           <div className="field">
@@ -179,9 +216,16 @@ export function RegisterPage(): JSX.Element {
               type="email"
               autoComplete="email"
               required
+              aria-invalid={fieldErrors.email ? true : undefined}
+              aria-describedby={fieldErrors.email ? "email-error" : undefined}
               value={values.email}
               onChange={(event) => update("email", event.target.value)}
             />
+            {fieldErrors.email && (
+              <small className="error" id="email-error" role="alert">
+                {fieldErrors.email}
+              </small>
+            )}
           </div>
 
           <div className="field">
@@ -192,9 +236,16 @@ export function RegisterPage(): JSX.Element {
               inputMode="tel"
               autoComplete="tel"
               required
+              aria-invalid={fieldErrors.phone ? true : undefined}
+              aria-describedby={fieldErrors.phone ? "phone-error" : undefined}
               value={values.phone}
               onChange={(event) => update("phone", event.target.value)}
             />
+            {fieldErrors.phone && (
+              <small className="error" id="phone-error" role="alert">
+                {fieldErrors.phone}
+              </small>
+            )}
           </div>
 
           <div className="field">
@@ -205,9 +256,16 @@ export function RegisterPage(): JSX.Element {
               autoComplete="new-password"
               required
               minLength={8}
+              aria-invalid={fieldErrors.password ? true : undefined}
+              aria-describedby={fieldErrors.password ? "password-error" : undefined}
               value={values.password}
               onChange={(event) => update("password", event.target.value)}
             />
+            {fieldErrors.password && (
+              <small className="error" id="password-error" role="alert">
+                {fieldErrors.password}
+              </small>
+            )}
           </div>
 
           {error !== null && (

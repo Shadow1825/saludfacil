@@ -1,0 +1,10 @@
+﻿Validacion YAML de workflows y compose (FASE 9)
+
+.github/workflows/ci.yml OK
+.github/workflows/cd.yml OK
+docker-compose.yml OK
+docker-compose.sonar.yml OK
+docker-compose.prod.yml OK
+
+--- docker compose -f docker-compose.prod.yml config --quiet ---
+COMPOSE_PROD_EXIT=0

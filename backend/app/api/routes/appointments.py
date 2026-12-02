@@ -4,6 +4,9 @@
 - RF-10 / HU-05 / CA-05.x: GET /api/appointments (citas del paciente).
 - RF-11 / HU-06 / CA-06.x: POST /api/appointments/{id}/cancel (libera el horario).
 - RF-21 / HU-11 / CA-11.4: GET/PATCH administrativo de citas.
+- RF-17 / HU-13 / CA-13.1-13.3: el profesional actualiza el estado de sus citas.
+- RF-15 / HU-25 / CA-25.x: el profesional consulta el detalle de una cita asignada.
+- RF-18 / HU-36 / CA-36.x: el administrador consulta el detalle de una cita.
 - RNF-09: rechaza fechas pasadas y horarios ya ocupados (409) o no ofertados (422).
 """
 
@@ -196,6 +199,44 @@ def list_appointments(
 
 
 # ---------------------------------------------------------------------------
+# DETALLE (RF-15 / HU-25 / CA-25.x; RF-18 / HU-36 / CA-36.x)
+# ---------------------------------------------------------------------------
+@router.get("/appointments/{cita_id}")
+def get_appointment(cita_id: int, db: SessionDep, user: CurrentUser):
+    """Detalle de una cita con control de acceso por rol.
+
+    - Paciente: solo sus propias citas (si es de otro, 403).
+    - Profesional: solo las citas asignadas a él (CA-25.2 → 403; CA-25.1/25.3).
+    - Administrador: cualquier cita (CA-36.1/36.2); un no administrador es
+      rechazado en el backend (CA-36.3).
+    - Cita inexistente → 404 en todos los casos (CA-25.3, CA-36.2).
+    """
+    cita = db.get(Cita, cita_id)
+    if not cita:
+        raise HTTPException(status_code=404, detail="Cita no encontrada.")
+
+    if user.role == UserRole.PACIENTE:
+        if cita.paciente_id != user.id:
+            raise HTTPException(status_code=403, detail="No tiene permisos para consultar esta cita.")
+    elif user.role == UserRole.PROFESIONAL:
+        profesional = db.execute(
+            select(Profesional).where(Profesional.user_id == user.id)
+        ).scalar_one_or_none()
+        if profesional is None or cita.professional_id != profesional.id:
+            raise HTTPException(status_code=403, detail="No tiene permisos para consultar esta cita.")
+    elif user.role == UserRole.ADMINISTRADOR:
+        pass
+    else:
+        raise HTTPException(status_code=403, detail="Acceso no autorizado.")
+
+    paciente = db.get(User, cita.paciente_id)
+    profesional = db.get(Profesional, cita.professional_id)
+    user_prof = db.get(User, profesional.user_id) if profesional else None
+    especialidad = db.get(Especialidad, cita.specialty_id)
+    return serialize_cita_detalle(cita, paciente, user_prof, especialidad)
+
+
+# ---------------------------------------------------------------------------
 # CANCELACIÓN (RF-11 / HU-06)
 # ---------------------------------------------------------------------------
 @router.post("/appointments/{cita_id}/cancel", status_code=200)
@@ -221,26 +262,69 @@ def cancel_appointment(
 
     cita.estado = CitaEstado.CANCELADA.value
     cita.is_active = False
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="No se pudo cancelar la cita en este momento.")
     db.refresh(cita)
     return {"message": "Cita cancelada correctamente.", "id": cita.id}
 
 
 # ---------------------------------------------------------------------------
-# ADMINISTRACIÓN (RF-21 / HU-11 / CA-11.4)
+# ACTUALIZACIÓN DE ESTADO
+#   RF-21 / HU-11 / CA-11.4: administrador (cancelada/atendida/no_asistio).
+#   RF-17 / HU-13 / CA-13.1-13.3: el profesional solo sus citas (atendida/no_asistio).
 # ---------------------------------------------------------------------------
 @router.patch("/appointments/{cita_id}", status_code=200)
 def update_appointment_state(
     cita_id: int,
     payload: AdminCitaEstado,
     db: SessionDep,
-    _: User = Depends(require_roles(UserRole.ADMINISTRADOR)),
+    user: User = Depends(get_current_user),
 ):
+    """Cambia el estado de una cita según el rol.
+
+    - Administrador: cualquier cita y cualquiera de los estados administrativos.
+    - Profesional: solo las citas asignadas a él y solo a «Atendida»/«No asistió»
+      (CA-13.1); sobre una cita ajena se impide (CA-13.2). SUPUESTO: solo se
+      admite el cambio cuando la cita está «reservada».
+    - Paciente: sin permisos (403).
+    """
     cita = db.get(Cita, cita_id)
     if not cita:
         raise HTTPException(status_code=404, detail="Cita no encontrada.")
-    cita.estado = payload.estado
-    cita.is_active = payload.estado != CitaEstado.RESERVADA.value
+
+    if user.role == UserRole.ADMINISTRADOR:
+        cita.estado = payload.estado
+        cita.is_active = payload.estado != CitaEstado.RESERVADA.value
+    elif user.role == UserRole.PROFESIONAL:
+        profesional = db.execute(
+            select(Profesional).where(Profesional.user_id == user.id)
+        ).scalar_one_or_none()
+        if profesional is None or cita.professional_id != profesional.id:
+            raise HTTPException(
+                status_code=403,
+                detail="No puede cambiar el estado de una cita que no le está asignada.",
+            )
+        if payload.estado not in (CitaEstado.ATENDIDA.value, CitaEstado.NO_ASISTIO.value):
+            raise HTTPException(
+                status_code=403,
+                detail="El profesional solo puede marcar la cita como «Atendida» o «No asistió».",
+            )
+        if cita.estado != CitaEstado.RESERVADA.value:
+            raise HTTPException(
+                status_code=409,
+                detail="Solo se puede actualizar el estado de una cita reservada.",
+            )
+        cita.estado = payload.estado
+        cita.is_active = True
+    else:
+        raise HTTPException(
+            status_code=403, detail="No tiene permisos para actualizar el estado de la cita."
+        )
+
     db.commit()
     db.refresh(cita)
+    logger.info("Cita %s actualizada a estado %s por el usuario %s.", cita.id, cita.estado, user.id)
     return {"message": "Estado de la cita actualizado.", "id": cita.id, "estado": cita.estado}

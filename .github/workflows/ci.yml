@@ -1,8 +1,342 @@
-# CI — SaludFácil (FASE 9 pendiente de completar)
+# CI — SaludFacil (FASE 9)
+#
+# Pipeline de integracion continua conforme a la especificacion:
+# instalacion -> lint -> pruebas unitarias -> integracion -> build ->
+# analisis de calidad (SonarQube) -> E2E.
+#
+# Los jobs de backend/frontend/sonar se ejecutan en cada push y pull request.
+# El job E2E levanta el stack con Docker Compose y ejecuta Playwright contra la
+# aplicacion real (no mocks).
 
-Este flujo de trabajo se implementa por completo en FASE 9 conforme a la especificación:
-instalación → lint → pruebas unitarias → integración → build → análisis de calidad → E2E.
+name: CI
 
-> Estado: PLANTILLA INICIAL. No se declara como funcional hasta verificarse en el
-> repositorio remoto (RES-03). Se agrega en FASE 1 únicamente la estructura y el job de
-> backend para no introducir configuración no comprobada.
+on:
+  push:
+    branches: [main, develop, "feature/**"]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PYTHON_VERSION: "3.13"
+  NODE_VERSION: "20"
+
+jobs:
+  backend:
+    name: Backend (Ruff + pytest + cobertura)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Instalar dependencias
+        run: pip install -r backend/requirements-dev.txt
+
+      - name: Lint (Ruff)
+        run: ruff check backend tests --select E4,E7,E9,F
+
+      - name: Pruebas unitarias y cobertura (pytest-cov)
+        run: |
+          python -m pytest \
+            --cov=app \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml \
+            --cov-fail-under=70
+
+      - name: Resumen de cobertura
+        if: always()
+        run: |
+          python - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          report = Path("coverage.xml")
+          if report.exists():
+              root = ET.parse(report).getroot()
+              rate = float(root.get("line-rate", "0")) * 100
+              print(f"Cobertura de lineas del backend: {rate:.2f} %")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+                  summary.write("### Backend\n\n")
+                  summary.write(f"- Cobertura de lineas: **{rate:.2f} %** (umbral 70 %)\n")
+          PY
+
+      - name: Publicar cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: coverage.xml
+          if-no-files-found: warn
+
+  frontend:
+    name: Frontend (Vitest + cobertura + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Pruebas unitarias y cobertura (Vitest)
+        run: npm run test:coverage
+
+      - name: Build de produccion
+        run: npm run build
+
+      - name: Resumen de cobertura
+        if: always()
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from "node:fs";
+          const path = "coverage/coverage-summary.json";
+          if (fs.existsSync(path)) {
+            const total = JSON.parse(fs.readFileSync(path, "utf8")).total;
+            const lines = total.lines.pct;
+            console.log(`Cobertura de lineas del frontend: ${lines} %`);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+              `### Frontend\n\n- Cobertura de lineas: **${lines} %** (umbral 60 %)\n`);
+          }
+          JS
+
+      - name: Publicar cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: |
+            frontend/coverage/lcov.info
+            frontend/coverage/coverage-summary.json
+          if-no-files-found: warn
+
+      - name: Publicar build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          if-no-files-found: warn
+
+  e2e:
+    name: E2E (Playwright + Docker Compose)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: frontend
+        run: npm ci
+
+      - name: Instalar navegadores de Playwright
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium firefox msedge
+
+      - name: Preparar variables de entorno
+        run: cp .env.example .env
+
+      - name: Levantar el stack con Docker Compose
+        run: docker compose up -d --build
+
+      - name: Esperar disponibilidad de frontend y API
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8000/api/health | grep -q '"database":"ok"' \
+               && curl -fsS http://localhost:3000/ >/dev/null; then
+              echo "Stack disponible."
+              exit 0
+            fi
+            echo "Esperando stack ($i/60) ..."
+            sleep 5
+          done
+          echo "El stack no quedo disponible." >&2
+          docker compose ps
+          docker compose logs --tail=200
+          exit 1
+
+      - name: Sembrar datos ficticios
+        run: docker compose exec -T backend python -m app.seed
+
+      - name: Ejecutar E2E (Chromium, Edge, Firefox y axe)
+        working-directory: frontend
+        run: npx playwright test
+
+      - name: Guardar reporte de Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+
+      - name: Logs del stack
+        if: always()
+        run: docker compose logs --no-color > docker-compose-e2e.log || true
+
+      - name: Publicar logs del stack
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-e2e-logs
+          path: docker-compose-e2e.log
+          if-no-files-found: ignore
+
+      - name: Detener el stack
+        if: always()
+        run: docker compose down -v
+
+  docker:
+    name: Docker (build de imagenes)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build imagen backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: false
+          load: true
+          tags: saludfacil-backend:ci
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build imagen frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: false
+          load: true
+          tags: saludfacil-frontend:ci
+          build-args: |
+            VITE_API_URL=/api
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Verificar imagenes
+        run: |
+          docker image inspect saludfacil-backend:ci --format 'backend: {{.Id}}'
+          docker image inspect saludfacil-frontend:ci --format 'frontend: {{.Id}}'
+
+  sonar:
+    name: SonarQube (RNF-08)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - name: Checkout (historial completo para blame)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Descargar cobertura del backend
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-coverage
+          path: .
+
+      - name: Descargar cobertura del frontend
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage
+
+      - name: Levantar SonarQube
+        run: docker compose -f docker-compose.sonar.yml up -d
+
+      - name: Analisis y quality gate
+        env:
+          SONAR_HOST_URL: http://localhost:9000
+          SONAR_LOGIN: admin
+          SONAR_PASSWORD: admin
+        run: python scripts/sonar_local.py --timeout 900 --gate-timeout 300
+
+      - name: Publicar evidencia SonarQube
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonar-evidencia
+          path: docs/fase9/sonar-*
+          if-no-files-found: warn
+
+      - name: Detener SonarQube
+        if: always()
+        run: docker compose -f docker-compose.sonar.yml down -v
+
+  summary:
+    name: Resumen del pipeline
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, e2e, docker, sonar]
+    if: always()
+    steps:
+      - name: Publicar resumen y verificar resultado
+        env:
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          E2E: ${{ needs.e2e.result }}
+          DOCKER: ${{ needs.docker.result }}
+          SONAR: ${{ needs.sonar.result }}
+        run: |
+          {
+            echo "## Resultado del pipeline CI"
+            echo ""
+            echo "| Job | Resultado |"
+            echo "|-----|-----------|"
+            echo "| Backend | $BACKEND |"
+            echo "| Frontend | $FRONTEND |"
+            echo "| E2E | $E2E |"
+            echo "| Docker | $DOCKER |"
+            echo "| SonarQube | $SONAR |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$BACKEND" != "success" ] || [ "$FRONTEND" != "success" ] \
+             || [ "$E2E" != "success" ] || [ "$DOCKER" != "success" ] \
+             || [ "$SONAR" != "success" ]; then
+            echo "Uno o mas jobs del pipeline fallaron." >&2
+            exit 1
+          fi

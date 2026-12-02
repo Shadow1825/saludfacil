@@ -1,0 +1,78 @@
+# Stack de produccion — SaludFacil (FASE 9)
+#
+# Usa imagenes publicadas en GHCR por el workflow CD. No construye en el
+# servidor: solo descarga y recrea contenedores.
+#
+# Uso en el servidor:
+#   cp .env.prod.example .env
+#   # editar .env con secretos reales
+#   export BACKEND_IMAGE=ghcr.io/<owner>/saludfacil-backend:<tag>
+#   export FRONTEND_IMAGE=ghcr.io/<owner>/saludfacil-frontend:<tag>
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d --remove-orphans
+#
+# El frontend publica el puerto 80 por defecto (FRONTEND_PORT). PostgreSQL y
+# el backend no exponen puertos al host: solo son accesibles por la red interna.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-saludfacil}
+      POSTGRES_USER: ${POSTGRES_USER:-saludfacil}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD en .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-saludfacil} -d ${POSTGRES_DB:-saludfacil}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - saludfacil
+
+  backend:
+    image: ${BACKEND_IMAGE:?definir BACKEND_IMAGE}
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-saludfacil}:${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD en .env}@postgres:5432/${POSTGRES_DB:-saludfacil}
+      ENVIRONMENT: production
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "${UVICORN_WORKERS:-4}"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - saludfacil
+
+  frontend:
+    image: ${FRONTEND_IMAGE:?definir FRONTEND_IMAGE}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - saludfacil
+
+volumes:
+  postgres_data:
+
+networks:
+  saludfacil:
+    driver: bridge

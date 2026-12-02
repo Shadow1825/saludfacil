@@ -20,10 +20,13 @@ postgres_data/
 
 # Repositorio
 coverage/
+coverage.xml
+.coverage
 htmlcov/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.scannerwork/
 playwright-report/
 test-results/
 .k6/
@@ -40,3 +43,5 @@ Thumbs.db
 # Logs
 *.log
 logs/
+# Evidencia de FASE 9 (logs de corridas reales)
+!docs/fase9/*.log

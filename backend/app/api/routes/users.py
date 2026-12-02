@@ -13,7 +13,7 @@ from app.core.logging import get_logger
 from app.db.session import get_db
 from app.models.user import User, UserRole
 from app.schemas.auth import AdminUserCreateRequest, AdminUserUpdateRequest, UserOut
-from app.services.security import get_current_user, hash_password, require_roles
+from app.services.security import hash_password, require_roles
 
 router = APIRouter(prefix="/users", tags=["users"])
 logger = get_logger(__name__)

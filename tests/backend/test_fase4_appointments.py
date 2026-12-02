@@ -96,7 +96,7 @@ def _setup_extras(
 # RF-09 / HU-04 — RESERVA
 # --------------------------------------------------------------------------
 def test_reserva_cita_exitosa(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     paciente = _crear_usuario(db, "paciente@test.com", UserRole.PACIENTE, "20000003")
     admin_tok = _token(client, "admin@test.com")
     paci_tok = _token(client, "paciente@test.com")
@@ -219,7 +219,7 @@ def test_mis_citas_solo_propias(client: TestClient, db: Session) -> None:
 
 
 def test_profesional_consulta_sus_citas(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     _crear_usuario(db, "p1@test.com", UserRole.PACIENTE, "20000003")
     admin_tok = _token(client, "admin@test.com")
     p1 = _token(client, "p1@test.com")

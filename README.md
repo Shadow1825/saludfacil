@@ -85,9 +85,14 @@ Por fases, conforme al plan del documento de especificación:
   contenido", HTML semántico y breakpoints responsive con `prefers-reduced-motion`.
 - FASE 8 — ✅ **Verificación con herramientas de calidad** (según el documento oficial):
   Playwright en Chrome/Edge/Firefox (RNF-10), axe + Lighthouse ≥ 90 (RNF-07), K6 con 50 VUs
-  y p95 < 2 s (RNF-04); resultados reales en `docs/fase8/`; SonarQube (RNF-08) documentado
-  y diferido a FASE 9/CI por entorno local sin Java y disco saturado.
-- FASE 9 — Docker definitivo, GitHub Actions, CI/CD, reportes.
+  y p95 < 2 s (RNF-04); resultados reales en `docs/fase8/`.
+- FASE 9 — ✅ **GitHub Actions, CI/CD, Docker definitivo y SonarQube** (RNF-08):
+  workflow CI con jobs de backend (Ruff + pytest-cov), frontend (Vitest + build), E2E
+  (Playwright + Docker Compose), Docker y análisis SonarQube con quality gate bloqueante;
+  workflow CD que publica imágenes en GHCR y despliega con `docker-compose.prod.yml`.
+  SonarQube ejecutado de verdad: mantenibilidad/fiabilidad/seguridad **A**, cobertura
+  **72,2 %**, duplicación **0,0 %**, **0** bugs y **0** vulnerabilidades. Evidencia en
+  `docs/fase9/`.
 
 ## Requisitos previos
 
@@ -176,13 +181,27 @@ Los DNI, teléfonos y demás datos son ficticios (Ley N.° 29733). El seed tambi
   `lighthouse-summary.json`, `k6-summary.json`).
 - K6 (RNF-04): `cd k6 && node prepare.mjs` y luego
   `k6 run --summary-export="..\docs\fase8\k6-summary.json" load-test.js`.
-- SonarQube (RNF-08): procedimiento y estado en `docs/requisitos.md` (FASE 8); corrida
-  diferida a la CI (FASE 9).
+- SonarQube (RNF-08): `docker compose -f docker-compose.sonar.yml up -d` y luego
+  `python scripts/sonar_local.py` (levanta el servidor, crea el quality gate, analiza y
+  guarda evidencia en `docs/fase9/`). Resultados en `docs/fase9/sonar-resumen.md`.
+- Pipeline completo en local: `powershell -File scripts/ci-local.ps1` (agregar `-Full`
+  para incluir E2E y SonarQube).
 
 ## CI/CD
 
-- GitHub Actions: **Implementación completa** (FASE 9) conforme a la
-  especificación (instalación, lint, unitarias, integración, build, análisis y E2E).
+- **CI** (`.github/workflows/ci.yml`): **implementación completa** conforme a la
+  especificación (instalación, lint, unitarias, integración, build, análisis y E2E). Se
+  ejecuta en `push`/`pull_request` y consta de los jobs `backend` (Ruff + pytest +
+  cobertura ≥ 70 %), `frontend` (Vitest + cobertura + build), `e2e` (Playwright en
+  Chromium, Edge, Firefox y axe sobre Docker Compose), `docker` (build de imágenes),
+  `sonar` (SonarQube 9.9 + quality gate) y `summary`.
+- **CD** (`.github/workflows/cd.yml`): al pasar CI en `main` publica las imágenes en GHCR
+  (`ghcr.io/<owner>/saludfacil-{backend,frontend}`) y, si `DEPLOY_ENABLED=true`, actualiza
+  el stack de producción por SSH con `docker-compose.prod.yml`.
+- Detalle, resultados reales y limitaciones en `docs/fase9/README.md`; guía de despliegue
+  en `docs/fase9/despliegue.md`. **CI verificado en GitHub Actions**: corrida
+  [46973804937](https://github.com/Shadow1825/saludfacil/actions/runs/46973804937) con los
+  6 jobs en éxito.
 
 ## Documentación
 

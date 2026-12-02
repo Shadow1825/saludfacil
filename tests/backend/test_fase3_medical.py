@@ -9,11 +9,10 @@ Trazabilidad:
 - RNF-02 y RNF-05 se verifican junto con las anteriores.
 """
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from app.models import Especialidad, Profesional
+from app.models import Especialidad
 from app.models.user import User, UserRole
 from app.services.security import hash_password
 
@@ -54,7 +53,7 @@ def _auth(token: str) -> dict:
 
 
 def test_profesional_inactivo_no_lista_en_especialidad(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     _crear_usuario(db, "paciente@test.com", UserRole.PACIENTE, "20000003")
     admin_token = _token(client, "admin@test.com")
     paciente_token = _token(client, "paciente@test.com")
@@ -96,7 +95,7 @@ def test_profesional_inactivo_no_lista_en_especialidad(client: TestClient, db: S
 
 
 def test_specialties_admin_full_crud(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     token = _token(client, "admin@test.com")
 
     creada = client.post("/api/specialties", json={"nombre": "Pediatría"}, headers=_auth(token))
@@ -113,12 +112,12 @@ def test_specialties_admin_full_crud(client: TestClient, db: Session) -> None:
     assert any(e["id"] == esp_id for e in lista_admin.json())  # admin ve inactivas
 
 def test_specialty_directory_only_active(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
-    paciente = _crear_usuario(db, "p@test.com", UserRole.PACIENTE, "20000003")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "p@test.com", UserRole.PACIENTE, "20000003")
     token = _token(client, "admin@test.com")
     pat = _token(client, "p@test.com")
 
-    a = client.post("/api/specialties", json={"nombre": "Cardiología"}, headers=_auth(token)).json()
+    client.post("/api/specialties", json={"nombre": "Cardiología"}, headers=_auth(token)).json()
     b = client.post("/api/specialties", json={"nombre": "Dermatología"}, headers=_auth(token)).json()
     client.patch(f"/api/specialties/{b['id']}", json={"is_active": False}, headers=_auth(token))
 
@@ -147,7 +146,7 @@ def _crear_especialidad_y_prof(db: Session, client: TestClient, token: str, nomb
 
 
 def test_professional_duplicated_dni_409(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     token = _token(client, "admin@test.com")
     _crear_especialidad_y_prof(db, client, token, email="doc@prof.com", dni="70000002")
 
@@ -167,7 +166,7 @@ def test_professional_duplicated_dni_409(client: TestClient, db: Session) -> Non
     assert response.status_code == 409
 
 def test_schedule_duplicado_409_e_invalido_422(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
     token = _token(client, "admin@test.com")
     _, prof = _crear_especialidad_y_prof(db, client, token)
 
@@ -194,8 +193,8 @@ def test_schedule_duplicado_409_e_invalido_422(client: TestClient, db: Session) 
 
 
 def test_availability_solo_activos(client: TestClient, db: Session) -> None:
-    admin = _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
-    paciente = _crear_usuario(db, "p@test.com", UserRole.PACIENTE, "20000003")
+    _crear_usuario(db, "admin@test.com", UserRole.ADMINISTRADOR, "20000002")
+    _crear_usuario(db, "p@test.com", UserRole.PACIENTE, "20000003")
     token = _token(client, "admin@test.com")
     pat = _token(client, "p@test.com")
     _, prof = _crear_especialidad_y_prof(db, client, token)
@@ -220,7 +219,7 @@ def test_availability_solo_activos(client: TestClient, db: Session) -> None:
     assert sin_data.status_code == 404  # CA-03.4: informativo
 
 def test_rbac_non_admin_blocked(client: TestClient, db: Session) -> None:
-    paciente = _crear_usuario(db, "p@test.com", UserRole.PACIENTE, "20000003")
+    _crear_usuario(db, "p@test.com", UserRole.PACIENTE, "20000003")
     token = _token(client, "p@test.com")
 
     crear_esp = client.post("/api/specialties", json={"nombre": "Neurología"}, headers=_auth(token))

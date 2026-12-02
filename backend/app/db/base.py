@@ -1,6 +1,6 @@
 """Base declarativa de SQLAlchemy para los modelos del sistema (FASE 2+)."""
 
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, mapped_column
 
 
 class Base(DeclarativeBase):

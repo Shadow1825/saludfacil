@@ -1,8 +1,8 @@
-"""Pruebas de FASE 6: perfil del paciente (RF-03 / HU-15 / CA-15.x).
+"""Pruebas de perfil del paciente (RF-03 / HU-15 / CA-15.x).
 
-Interpretación documentada: el paciente actualiza nombre, apellido, teléfono y,
-opcionalmente, contraseña. DNI y correo son inmutables por el propio usuario
-(CA-15.3). La sesión activa se mantiene tras cambiar la contraseña.
+El paciente actualiza nombre, apellido, teléfono, correo electrónico y,
+opcionalmente, contraseña (CA-15.1/CA-15.2). El DNI es inmutable por el propio
+usuario (CA-15.3). La sesión activa se mantiene tras cambiar la contraseña.
 """
 
 from fastapi.testclient import TestClient
@@ -119,7 +119,7 @@ def test_peticion_vacia_422(client: TestClient, db: Session) -> None:
 
 
 # ---------------------------------------------------------------------------
-# CA-15.3 — campos protegidos (DNI/email) no editables por el propio usuario
+# CA-15.3 — el DNI es inmutable; el correo sí es editable (CA-15.2)
 # ---------------------------------------------------------------------------
 def test_intento_cambiar_dni_422(client: TestClient, db: Session) -> None:
     _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000015")
@@ -129,19 +129,21 @@ def test_intento_cambiar_dni_422(client: TestClient, db: Session) -> None:
     assert resp.status_code == 422  # extra="forbid"
 
 
-def test_intento_cambiar_email_422(client: TestClient, db: Session) -> None:
+def test_cambio_de_email_200(client: TestClient, db: Session) -> None:
+    """CA-15.2: el correo electrónico sí es actualizable por el propio paciente."""
     _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000016")
     tok = _token(client, "pac@test.com")
 
     resp = _patch(client, tok, {"email": "otro@test.com"})
-    assert resp.status_code == 422
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["email"] == "otro@test.com"
 
 
 # ---------------------------------------------------------------------------
 # Cambio de contraseña (CA-15.2 / decisión documentada: la sesión se mantiene)
 # ---------------------------------------------------------------------------
 def test_cambio_de_contraseña_con_clave_actual(client: TestClient, db: Session) -> None:
-    usuario = _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000017")
+    _crear_usuario(db, "pac@test.com", UserRole.PACIENTE, "20000017")
     tok = _token(client, "pac@test.com")
 
     resp = _patch(client, tok, {"current_password": PASSWORD, "new_password": NUEVA_CLAVE})

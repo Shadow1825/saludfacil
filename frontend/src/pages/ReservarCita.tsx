@@ -18,11 +18,13 @@ export function ReservarCitaPage(): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [confirmacion, setConfirmacion] = useState<string | null>(null);
   const [confirmando, setConfirmando] = useState<Slot | null>(null);
+  const [catalogoCargado, setCatalogoCargado] = useState(false);
 
   useEffect(() => {
     directorioSpecialties()
       .then(setSpecialties)
-      .catch((err) => setError(err instanceof ApiError ? err.message : "No se pudieron cargar las especialidades."));
+      .catch((err) => setError(err instanceof ApiError ? err.message : "No se pudieron cargar las especialidades."))
+      .finally(() => setCatalogoCargado(true));
   }, []);
 
   const loadSlots = useCallback(async (professionalId: number, dia: string) => {
@@ -141,6 +143,18 @@ export function ReservarCitaPage(): JSX.Element {
             </div>
           )}
         </form>
+
+        {catalogoCargado && specialties.length === 0 && (
+          <p className="notice">No hay especialidades registradas.</p>
+        )}
+
+        {selectedSpecialty && professionals.length === 0 && (
+          <p className="notice">No hay profesionales disponibles para la especialidad seleccionada.</p>
+        )}
+
+        {selectedProfessional && !fecha && (
+          <p className="notice">Seleccione una fecha para consultar los horarios disponibles.</p>
+        )}
 
         {fecha &&
           (slots.length === 0 ? (

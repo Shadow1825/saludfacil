@@ -10,6 +10,7 @@ export function AdminSpecialtiesPage(): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
+  const [nombreError, setNombreError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -33,9 +34,11 @@ export function AdminSpecialtiesPage(): JSX.Element {
     setError(null);
     setNotice(null);
     if (!nombre.trim()) {
-      setError("Ingrese el nombre de la especialidad.");
+      setNombreError("El nombre de la especialidad es obligatorio.");
+      setError("Revise los campos señalados.");
       return;
     }
+    setNombreError(null);
     setBusy(true);
     try {
       await createSpecialty(nombre.trim());
@@ -71,16 +74,26 @@ export function AdminSpecialtiesPage(): JSX.Element {
         {error && <p className="error" role="alert">{error}</p>}
         {notice && <p className="notice">{notice}</p>}
 
-        <form className="card" onSubmit={(event) => void handleCreate(event)}>
+        <form className="card" onSubmit={(event) => void handleCreate(event)} noValidate>
           <div className="field">
             <label htmlFor="nombre">Nombre de la especialidad</label>
             <input
               id="nombre"
               type="text"
               value={nombre}
-              onChange={(event) => setNombre(event.target.value)}
+              onChange={(event) => {
+                setNombre(event.target.value);
+                if (nombreError) setNombreError(null);
+              }}
               required
+              aria-invalid={nombreError ? true : undefined}
+              aria-describedby={nombreError ? "nombre-error" : undefined}
             />
+            {nombreError && (
+              <small className="error" id="nombre-error" role="alert">
+                {nombreError}
+              </small>
+            )}
           </div>
           <button type="submit" className="button button--primary" disabled={busy}>
             {busy ? "Registrando…" : "Registrar especialidad"}

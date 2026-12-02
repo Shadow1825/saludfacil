@@ -1,0 +1,15 @@
+# Archivos que no deben viajar al contexto de Docker.
+.git/
+.github/
+**/node_modules/
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/coverage/
+**/dist/
+**/playwright-report/
+**/test-results/
+**/.pytest_cache/
+**/.ruff_cache/
+.env
+*.log

@@ -14,7 +14,9 @@
 | 5    | RF-12, RF-13, RF-14, RF-15, RF-16 | ✅ Implementado y probado |
 | 6    | RF-03, RF-17 | ✅ Implementado y probado |
 | 7    | RNF-06, RNF-07 | ✅ Implementado y probado |
-| 8    | RNF-04, RNF-07, RNF-10 (RNF-08 ⏳ CI) | ✅ Verificado con herramientas (Playwright/axe/Lighthouse/K6) |
+| 8    | RNF-04, RNF-07, RNF-10 | ✅ Verificado con herramientas (Playwright/axe/Lighthouse/K6) |
+| 9    | HU-13, HU-17, HU-24, HU-25, HU-36, HU-40 (y cierre CA de HU-01/HU-11/HU-15/HU-16/HU-18/HU-20/HU-22/HU-26) | ✅ Implementado y probado (pytest 123, vitest 49) |
+| 9    | RNF-08, RNF-10 (CI/CD) | ✅ SonarQube + GitHub Actions + pipeline CI/CD (ver más abajo) |
 
 ## FASE 5 — trazabilidad verificada
 
@@ -75,6 +77,9 @@ Decisiones técnicas (interpretación documentada, aprobada para FASE 6):
     (422 si es incorrecta o si falta alguno de los dos campos).
   - CA-15.3: DNI y correo son **inmutables por el propio usuario**; el esquema usa
     `extra="forbid"`, por lo que intentar enviarlos produce 422.
+    > **Actualizado en FASE 9:** el workbook (HU-15/CA-15.2) exige que el paciente pueda
+    > actualizar su **correo**; se habilitó su edición (409 si está en uso). El **DNI**
+    > permanece inmutable. Ver FASE 9.
   - La sesión activa se mantiene válida tras el cambio de contraseña (no se incrementa
     `token_version`); decisión documentada.
 - **RF-17 / HU-13 (revisión administrativa del triaje)**:
@@ -272,13 +277,11 @@ encima de los núcleos efectivos del VM Docker (6 workers) empeoró (4.02 s); co
 `docker-compose.yml` (variable `UVICORN_WORKERS`, por defecto 4). Log de la corrida final
 en `docs/fase8/k6-final.log`.
 
-**Análisis estático (SonarQube, RNF-08) — timebox / diferido.** El equipo local no
-dispone de Java y el disco C: quedó con menos de 2 GB libres, impidiendo levantar el
-servidor SonarQube (requiere imagen ~500 MB + heap propio + base de datos). Procedimiento
-documentado para ejecutarlo en CI (FASE 9): servidor `sonarqube:lts-community` y scanner
-`sonarsource/sonar-scanner-cli` (ambos contenedores, sin Java local), con objetivo de
-mantenibilidad **A** (RNF-08): estructura por capas ya modular (`models`/`schemas`/`routes`/
-`core`), sin duplicación evidente de seguridad. La corrida queda registrada como pendiente.
+**Análisis estático (SonarQube, RNF-08) — ejecutado en FASE 9.** El procedimiento Docker
+(servidor `sonarqube:9.9-community` + scanner `sonarsource/sonar-scanner-cli`, sin Java
+local) se ejecutó en FASE 9 con resultados reales; el detalle está en la sección
+«FASE 9 — CI/CD, SonarQube y pipeline (RNF-08)». Mantenibilidad, fiabilidad y seguridad
+**A**, cobertura **72,2 %**, duplicación **0,0 %**, **0** bugs y **0** vulnerabilidades.
 
 **Higiene de datos de prueba.** Las corridas de K6 reservan citas **futuras** reales para
 usuarios `k6carga*@test.com`, y la suite e2e crea usuarios `e2e*`. Antes de una
@@ -294,6 +297,107 @@ DELETE FROM usuarios WHERE email LIKE 'k6carga%@test.com' OR email LIKE 'e2e%';
 
 **Verificación de regresión.** Tras los cambios de FASE 8 se re-ejecutaron las suites
 unitarias: pytest **89/89** y vitest **24/24** con build de producción OK, sin regresiones.
+
+## FASE 9 — cierre de brechas de las 40 HU (ronda HU-01…HU-40)
+
+**Alcance y base documental.** Se contrastaron las 40 historias del workbook oficial
+`Evaluacion_Historias_Usuario_40HU.xlsx` contra el código y se cerraron las brechas
+detectadas, con implementación y pruebas nuevas. Toda fila se rastrea a su CA.
+
+> **Hallazgo de numeración (registrado, no se alteran identificadores).** El brief de la
+> ronda cita CA-06.5/06.6, CA-26.4 y CA-34.4 que **no existen** en el workbook (HU-06 =
+> CA-06.1–06.4; HU-26 = CA-26.1–26.3; HU-34 = CA-34.1–34.3). Se mapearon por contenido.
+> Asimismo, la FASE 6 usó el rótulo "RF-17 / HU-13" para la **revisión administrativa del
+> triaje**; el workbook asigna HU-13 a "el profesional actualiza el estado de la atención".
+> Se conserva la revisión de triaje (feature ya implementada) y se añade la actualización de
+> estado por el profesional como HU-13/CA-13.x, sin renombrar el requisito de triaje.
+
+| HU    | CA (workbook)      | Endpoint / pantalla                                                          | Prueba |
+|-------|--------------------|------------------------------------------------------------------------------|--------|
+| HU-13 | CA-13.1–13.3       | `PATCH /api/appointments/{id}` (rol: profesional dueño) · `ProfesionalCitas.tsx` | `test_hu_extra.py`, `HuExtra.test.tsx` |
+| HU-17 | CA-17.1–17.3       | `GET /api/directory/professionals/{id}` (ficha) · `Disponibilidad.tsx`        | `test_hu_extra.py`, `HuExtra.test.tsx` |
+| HU-24 | CA-24.1–24.3 (SUPUESTO) | `POST/PATCH /api/schedules` — solape → 409 (`_hay_cruce`)               | `test_hu_extra.py` |
+| HU-25 | CA-25.1–25.3       | `GET /api/appointments/{id}` (detalle + `paciente_phone`)                     | `test_hu_extra.py`, `HuExtra.test.tsx` |
+| HU-36 | CA-36.1–36.3       | Detalle de cita admin · `AdminCitas.tsx`                                      | `test_hu_extra.py`, `HuExtra.test.tsx` |
+| HU-40 | CA-40.1–40.3       | `get_db`: rollback ante excepción (persistencia/aislamiento) · `session.py`   | `test_hu_extra.py` |
+| HU-11 | CA-11.2/11.5       | `POST /specialties`, `PATCH /specialties/{id}` — duplicado → 409              | `test_hu_extra.py` |
+| HU-16 | CA-16.2            | Sin profesionales para la especialidad (mensaje) · `Disponibilidad.tsx`       | `HuExtra.test.tsx` |
+| HU-18 | CA-18.2/18.3       | Sin especialidades (mensaje) + `GET /specialties/{id}` → 404 si no existe      | `HuExtra.test.tsx`, `test_hu_extra.py` |
+| HU-26 | CA-26.3            | Fecha no seleccionada al consultar horarios · `ReservarCita.tsx`              | `HuExtra.test.tsx` |
+| HU-15 | CA-15.2            | `PATCH /api/profile` — teléfono **y correo** actualizables (409 si repetido) · `Perfil.tsx` | `test_fase6_profile.py`, `test_hu_extra.py`, `Perfil.test.tsx` |
+| HU-01 | CA-01.2            | Alertas por campo faltante · `AuthPages.tsx` (registro)                       | `ValidacionCampos.test.tsx` |
+| HU-20 | CA-20.2            | Alertas por campo faltante · `AdminProfessionals.tsx`                         | `ValidacionCampos.test.tsx` |
+| HU-22 | CA-22.2            | Alertas por campo faltante · `AdminSpecialties.tsx`                           | `ValidacionCampos.test.tsx` |
+| HU-24 | CA-24.2            | Alertas por dato faltante · `AdminSchedules.tsx`                              | `ValidacionCampos.test.tsx` |
+
+Decisiones técnicas (interpretación documentada, aprobada para FASE 9):
+- **HU-15 / CA-15.2 (correo editable).** El workbook exige que el paciente actualice su
+  teléfono **y** su correo. Se **corrige** la interpretación de FASE 6 (que hacía el correo
+  inmutable): ahora `PATCH /api/profile` acepta `email` (con validación de formato y unicidad
+  → 409 si pertenece a otra cuenta). El **DNI sigue siendo inmutable** (`extra="forbid"` →
+  422). La sesión no se invalida (el token usa el `id`, no el correo).
+- **HU-01/20/22/24 (CA-x.2).** Los formularios muestran **alertas por campo** (`aria-invalid`
+  + `aria-describedby` + mensaje inline `role="alert"`) además del resumen; los formularios
+  usan `noValidate` para no depender de la validación nativa del navegador.
+- **HU-24 (solape de horarios = SUPUESTO).** El workbook no documenta cruces; se adoptó que
+  **dos horarios activos del mismo profesional/día no pueden solaparse** (los huecos entre
+  tramos se consideran pausas). `_hay_cruce()` compara intervalos `[inicio, fin)`;
+  solape → `409`. No requiere cambio de esquema.
+- **HU-25/HU-36 (detalle de cita).** Se expone `paciente_phone` en
+  `serialize_cita_detalle` (SUPUESTO: el profesional necesita contactar al paciente). Acceso
+  por rol: admin cualquiera, profesional solo las suyas (403 si no), paciente solo las
+  suyas (403 si no); inexistente → 404.
+- **HU-13 (estado de la atención).** El profesional solo cambia el estado de **sus** citas a
+  `atendida`/`no_asistio`; el admin conserva `cancelada`; el paciente → 403.
+- **HU-40 (persistencia).** `get_db` hace `rollback()` ante cualquier excepción antes de
+  cerrar la sesión (evita transacciones sucias); el override de tests lo replica.
+- **Integridad → 409.** `create_specialty`, `update_specialty` y `cancel_appointment`
+  traducen `IntegrityError` a `409` (evita 500 por condicion de carrera).
+- **Sin cambios de esquema/migraciones** en esta ronda.
+
+**Verificación de regresión (cierre CA).** pytest **123/123**, vitest **49/49** y `tsc -b`
+sin errores. Cada CA del workbook tiene al menos una prueba que lo cita.
+
+## FASE 9 — CI/CD, SonarQube y pipeline (RNF-08)
+
+**Alcance.** Se reemplazó la plantilla de CI por un pipeline real y se ejecutó el
+análisis estático con SonarQube. Todas las cifras de esta sección son mediciones
+locales conservadas en `docs/fase9/`.
+
+**Integración continua (`.github/workflows/ci.yml`).** Jobs: `backend` (Ruff
+`E4,E7,E9,F` + pytest-cov con umbral 70 %), `frontend` (`npm ci` + Vitest con cobertura +
+build), `e2e` (Docker Compose + seed + Playwright en Chromium, Edge, Firefox y axe),
+`docker` (buildx), `sonar` (SonarQube + quality gate) y `summary`.
+
+**Entrega continua (`.github/workflows/cd.yml`).** Al pasar CI en `main` publica
+`ghcr.io/<owner>/saludfacil-backend` y `...-frontend` (etiqueta del commit y `latest`);
+el job `deploy` solo corre con `DEPLOY_ENABLED=true` y actualiza
+`docker-compose.prod.yml` por SSH.
+
+**Resultados medidos (FASE 9).**
+
+| Requisito | Herramienta | Criterio | Resultado |
+|-----------|-------------|----------|-----------|
+| RNF-08 | SonarQube 9.9 | mantenibilidad/fiabilidad/seguridad A; cobertura ≥ 70 %; duplicación ≤ 5 %; 0 bugs; 0 vulnerabilidades | **A / A / A**, cobertura **72,2 %**, duplicación **0,0 %**, **0** bugs, **0** vulnerabilidades; gate `SaludFacil`: **OK** |
+| — | Ruff | sin hallazgos `E4,E7,E9,F` | `All checks passed!` |
+| — | pytest-cov | cobertura backend ≥ 70 % | **123** pruebas, **86,33 %** |
+| — | Vitest | cobertura frontend (líneas 60 %) | **49** pruebas, líneas **65,36 %**, ramas **79,62 %**, funciones **71,51 %** |
+| RNF-10 | Playwright | 3 navegadores + axe | **14/14** en Chromium, Edge, Firefox y axe |
+| — | Docker | imágenes construibles | backend **295 MB**, frontend **74,2 MB** |
+
+**Verificación.** `scripts/ci-local.ps1` reproduce el pipeline desde Windows; su corrida
+completa (lint, unitarias, cobertura, build, Docker y E2E) terminó **OK**
+(`docs/fase9/ci-local-resumen.md`). `scripts/sonar_local.py` levanta el servidor, crea y
+asigna el quality gate, ejecuta el scanner y guarda la evidencia
+(`docs/fase9/sonar-evidencia.json`).
+
+**Verificación remota.** El pipeline se ejecutó en GitHub Actions sobre la rama
+`feature/hu-01-40` (PR #1). La corrida **46973804937** terminó con los **6 jobs en éxito**
+(backend, frontend, E2E, Docker, SonarQube y resumen). Las incidencias detectadas en las
+primeras corridas (import de `tests.*`, carrera de `create_all` con varios workers y
+arranque/proyecto de SonarQube) quedaron corregidas; el detalle está en
+`docs/fase9/README.md`. El despliegue automático del CD requiere host y *secrets* aún no
+definidos.
 
 ## Matriz funcional planificada (oficial)
 

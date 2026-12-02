@@ -39,8 +39,6 @@ describe("AuthPages (FASE 2)", () => {
     });
 
     fireEvent.click(screen.getByRole("button", { name: "Registrarse" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "El DNI debe contener exactamente 8 dígitos.",
-    );
+    expect(await screen.findByText("El DNI debe contener exactamente 8 dígitos.")).toBeInTheDocument();
   });
 });

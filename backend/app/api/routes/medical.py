@@ -4,7 +4,7 @@ Administración (solo administrador): RF-04, RF-05, RF-06.
 Directorio y disponibilidad (paciente/profesional autenticado): RF-07, RF-08.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -50,7 +50,11 @@ def create_specialty(payload: EspecialidadCreate, db: SessionDep, _: User = Depe
         raise HTTPException(status_code=409, detail="Ya existe una especialidad con ese nombre.")
     especialidad = Especialidad(nombre=nombre)
     db.add(especialidad)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Ya existe una especialidad con ese nombre.")
     db.refresh(especialidad)
     return especialidad
 
@@ -60,6 +64,18 @@ def list_specialties(db: SessionDep, _: CurrentUser):
     """Listado para gestión (admin ve activas e inactivas) y para el paciente."""
     resultado = db.execute(select(Especialidad).order_by(Especialidad.nombre)).scalars().all()
     return [serialize_especialidad(e) for e in resultado]
+
+
+@router.get("/specialties/{specialty_id}", response_model=EspecialidadOut)
+def get_specialty(specialty_id: int, db: SessionDep, _: CurrentUser):
+    """Consulta una especialidad por su identificador (HU-18 / CA-18.3).
+
+    Si no existe, informa que no se encontró (404) y no devuelve información.
+    """
+    especialidad = db.get(Especialidad, specialty_id)
+    if not especialidad:
+        raise HTTPException(status_code=404, detail="Especialidad no encontrada.")
+    return serialize_especialidad(especialidad)
 
 
 @router.patch("/specialties/{specialty_id}", response_model=EspecialidadOut)
@@ -80,7 +96,11 @@ def update_specialty(
         especialidad.nombre = nombre
     if payload.is_active is not None:
         especialidad.is_active = payload.is_active
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Ya existe una especialidad con ese nombre.")
     db.refresh(especialidad)
     return especialidad
 
@@ -197,6 +217,32 @@ def list_schedules(
     return [serialize_schedule(h) for h in resultado]
 
 
+def _hay_cruce(
+    db: Session,
+    professional_id: int,
+    day: int,
+    start_time: time,
+    end_time: time,
+    excluir_id: int | None = None,
+) -> bool:
+    """Detecta solapes con otros horarios activos del mismo profesional y día.
+
+    SUPUESTO (HU-24): las pausas se modelan como separación entre bloques; se
+    considera cruce cuando los rangos [inicio, fin) se solapan.
+    """
+    query = select(Horario).where(
+        Horario.professional_id == professional_id,
+        Horario.day == day,
+        Horario.is_active.is_(True),
+    )
+    if excluir_id is not None:
+        query = query.where(Horario.id != excluir_id)
+    for otro in db.execute(query).scalars().all():
+        if start_time < otro.end_time and end_time > otro.start_time:
+            return True
+    return False
+
+
 @router.post("/schedules", response_model=ScheduleOut, status_code=201)
 def create_schedule(
     payload: ScheduleCreate, db: SessionDep, _: User = Depends(require_roles(UserRole.ADMINISTRADOR))
@@ -204,11 +250,18 @@ def create_schedule(
     profesional = db.get(Profesional, payload.professional_id)
     if not profesional or not profesional.is_active:
         raise HTTPException(status_code=404, detail="Profesional no encontrado o inactivo.")
+    inicio = _parse_time(payload.start_time)
+    fin = _parse_time(payload.end_time)
+    if _hay_cruce(db, payload.professional_id, payload.day, inicio, fin):
+        raise HTTPException(
+            status_code=409,
+            detail="El horario se cruza con otro horario activo del profesional.",
+        )
     horario = Horario(
         professional_id=payload.professional_id,
         day=payload.day,
-        start_time=_parse_time(payload.start_time),
-        end_time=_parse_time(payload.end_time),
+        start_time=inicio,
+        end_time=fin,
     )
     db.add(horario)
     try:
@@ -240,6 +293,18 @@ def update_schedule(
         raise HTTPException(status_code=422, detail="La hora de inicio debe ser anterior a la hora de fin.")
     if payload.is_active is not None:
         horario.is_active = payload.is_active
+    if horario.is_active and _hay_cruce(
+        db,
+        horario.professional_id,
+        horario.day,
+        horario.start_time,
+        horario.end_time,
+        excluir_id=horario.id,
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="El horario se cruza con otro horario activo del profesional.",
+        )
     try:
         db.commit()
     except IntegrityError:
@@ -285,6 +350,25 @@ def directory_professionals(
         if user and user.is_active:
             salida.append(serialize_profesional(profesional, user))
     return salida
+
+
+@router.get("/directory/professionals/{professional_id}", response_model=ProfessionalOut)
+def directory_professional_detail(
+    professional_id: int,
+    db: SessionDep,
+    _: CurrentUser,
+):
+    """Ficha de un profesional activo (RF-07 / HU-17 / CA-17.1-17.3).
+
+    - CA-17.1: muestra los datos registrados del profesional seleccionado.
+    - CA-17.2: 404 si el profesional no existe (o está inactivo).
+    - CA-17.3: incluye la especialidad asociada.
+    """
+    profesional = db.get(Profesional, professional_id)
+    user = db.get(User, profesional.user_id) if profesional else None
+    if not profesional or not profesional.is_active or user is None or not user.is_active:
+        raise HTTPException(status_code=404, detail="No se encontró el profesional.")
+    return serialize_profesional(profesional, user)
 
 
 @router.get("/directory/schedules", response_model=list[ScheduleOut])
