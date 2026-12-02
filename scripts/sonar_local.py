@@ -139,6 +139,15 @@ def wait_for_server(api: SonarApi, timeout: int) -> None:
     raise RuntimeError(f"SonarQube no llego a UP en {timeout}s ({last_error})")
 
 
+def ensure_project(api: SonarApi, project_key: str, project_name: str) -> None:
+    """Crea el proyecto si no existe (servidor nuevo, como en CI)."""
+    result = api.request("GET", "/api/projects/search", {"projects": project_key})
+    if result.get("components"):
+        return
+    api.request("POST", "/api/projects/create", {"project": project_key, "name": project_name})
+    log(f"Proyecto creado en SonarQube: {project_key} ({project_name}).")
+
+
 def ensure_gate(api: SonarApi, gate_name: str, project_key: str) -> dict:
     gates = api.request("GET", "/api/qualitygates/list").get("qualitygates", [])
     gate = next((item for item in gates if item.get("name") == gate_name), None)
@@ -428,6 +437,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--password", default=os.environ.get("SONAR_PASSWORD", "admin"))
     parser.add_argument("--token", default=os.environ.get("SONAR_TOKEN"))
     parser.add_argument("--project-key", default=os.environ.get("SONAR_PROJECT_KEY", "saludfacil"))
+    parser.add_argument("--project-name", default=os.environ.get("SONAR_PROJECT_NAME", "SaludFacil"))
     parser.add_argument("--gate-name", default=os.environ.get("SONAR_GATE_NAME", "SaludFacil"))
     parser.add_argument("--timeout", type=int, default=600, help="Segundos de espera del servidor/analisis.")
     parser.add_argument("--gate-timeout", type=int, default=300, help="Segundos de espera del quality gate.")
@@ -446,6 +456,7 @@ def main() -> int:
     started_at = utc_now()
     try:
         wait_for_server(api, args.timeout)
+        ensure_project(api, args.project_key, args.project_name)
         gate = (
             {"id": "", "name": args.gate_name, "conditions": []}
             if args.skip_gate
