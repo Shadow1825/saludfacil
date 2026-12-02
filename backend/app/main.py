@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 from app.api.routes import appointments, auth, health, medical, profile, triage, users
 from app.core.config import settings
@@ -23,7 +24,13 @@ async def lifespan(_app: FastAPI):
     """Al iniciar, crea las tablas si no existen (sin migraciones en esta fase)."""
     configure_logging()
     logger = get_logger(__name__)
-    Base.metadata.create_all(bind=engine)
+    # Con varios workers de uvicorn, create_all concurrente sobre una BD vacia
+    # produce UniqueViolation en pg_type (carrera al crear tablas y ENUM). El
+    # advisory lock de PostgreSQL serializa la inicializacion entre workers.
+    with engine.begin() as connection:
+        if connection.dialect.name == "postgresql":
+            connection.execute(text("SELECT pg_advisory_xact_lock(727272)"))
+        Base.metadata.create_all(bind=connection)
     logger.info("Base de datos lista.")
     yield
 

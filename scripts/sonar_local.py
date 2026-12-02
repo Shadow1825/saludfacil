@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import http.client
 import json
 import os
 import platform
@@ -109,7 +110,9 @@ class SonarApi:
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")
             raise RuntimeError(f"SonarQube API {method} {path} -> HTTP {exc.code}: {body}") from exc
-        except urllib.error.URLError as exc:
+        except (urllib.error.URLError, OSError, http.client.HTTPException) as exc:
+            # Incluye ConnectionResetError (Errno 104) y timeouts mientras el
+            # servidor arranca: el llamador decide si reintenta.
             raise RuntimeError(f"No se pudo conectar con SonarQube en {self.host_url}: {exc}") from exc
         if not body:
             return {}
