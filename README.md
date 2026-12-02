@@ -189,10 +189,12 @@ Los DNI, teléfonos y demás datos son ficticios (Ley N.° 29733). El seed tambi
 
 ## CI/CD
 
-- **CI** (`.github/workflows/ci.yml`): se ejecuta en `push`/`pull_request` y consta de los
-  jobs `backend` (Ruff + pytest + cobertura ≥ 70 %), `frontend` (Vitest + cobertura +
-  build), `e2e` (Playwright en Chromium, Edge, Firefox y axe sobre Docker Compose),
-  `docker` (build de imágenes), `sonar` (SonarQube 9.9 + quality gate) y `summary`.
+- **CI** (`.github/workflows/ci.yml`): **implementación completa** conforme a la
+  especificación (instalación, lint, unitarias, integración, build, análisis y E2E). Se
+  ejecuta en `push`/`pull_request` y consta de los jobs `backend` (Ruff + pytest +
+  cobertura ≥ 70 %), `frontend` (Vitest + cobertura + build), `e2e` (Playwright en
+  Chromium, Edge, Firefox y axe sobre Docker Compose), `docker` (build de imágenes),
+  `sonar` (SonarQube 9.9 + quality gate) y `summary`.
 - **CD** (`.github/workflows/cd.yml`): al pasar CI en `main` publica las imágenes en GHCR
   (`ghcr.io/<owner>/saludfacil-{backend,frontend}`) y, si `DEPLOY_ENABLED=true`, actualiza
   el stack de producción por SSH con `docker-compose.prod.yml`.
