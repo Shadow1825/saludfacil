@@ -391,10 +391,13 @@ completa (lint, unitarias, cobertura, build, Docker y E2E) terminó **OK**
 asigna el quality gate, ejecuta el scanner y guarda la evidencia
 (`docs/fase9/sonar-evidencia.json`).
 
-**Limitación registrada.** La ejecución remota en GitHub Actions no se realizó (repositorio
-privado y `gh` sin autenticar en el entorno de trabajo); se validó el YAML y se ejecutaron
-localmente los comandos equivalentes. El despliegue automático requiere host y *secrets*
-aún no definidos. Detalle en `docs/fase9/README.md`.
+**Verificación remota.** El pipeline se ejecutó en GitHub Actions sobre la rama
+`feature/hu-01-40` (PR #1). La corrida **46973804937** terminó con los **6 jobs en éxito**
+(backend, frontend, E2E, Docker, SonarQube y resumen). Las incidencias detectadas en las
+primeras corridas (import de `tests.*`, carrera de `create_all` con varios workers y
+arranque/proyecto de SonarQube) quedaron corregidas; el detalle está en
+`docs/fase9/README.md`. El despliegue automático del CD requiere host y *secrets* aún no
+definidos.
 
 ## Matriz funcional planificada (oficial)
 

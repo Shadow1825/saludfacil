@@ -2,15 +2,14 @@
 
 Esta fase convierte la plantilla de CI en un **pipeline real, reproducible y
 verificado**. Todo lo que se declara aquí se ejecutó localmente con Docker y se
-guardó como evidencia en esta misma carpeta. La ejecución remota en GitHub
-Actions no se realizó (ver *Limitaciones*), por lo que no se declara como
-ejecutada.
+guardó como evidencia en esta misma carpeta; además, el pipeline quedó
+**verificado en GitHub Actions** con los 6 jobs en éxito (ver sección 7).
 
 ## 1. Componentes entregados
 
 | Componente | Archivo | Estado |
 |------------|---------|--------|
-| Pipeline de integración continua | `.github/workflows/ci.yml` | Implementado y validado localmente (YAML + comandos equivalentes) |
+| Pipeline de integración continua | `.github/workflows/ci.yml` | Implementado y **verificado en GitHub Actions** (corrida 46973804937, 6/6 jobs OK) |
 | Pipeline de entrega continua | `.github/workflows/cd.yml` | Implementado; publica imágenes en GHCR; despliegue condicionado a infraestructura |
 | Stack de producción | `docker-compose.prod.yml` | Validado con `docker compose config` |
 | Plantilla de variables de producción | `.env.prod.example` | Incluida (sin secretos reales) |
@@ -108,13 +107,27 @@ python scripts/sonar_local.py
 | `sonar-evidencia.json` / `sonar-resumen.md` / `sonar-scanner.log` | Análisis real y quality gate de SonarQube |
 | `yaml-validation.txt` | Parseo de los 2 workflows y los 3 `docker-compose` |
 
-## 7. Limitaciones y decisiones
+## 7. Verificación remota en GitHub Actions
 
-- **Ejecución remota de GitHub Actions:** no verificada. El repositorio es
-  privado y `gh` no estaba autenticado en el entorno de trabajo; además la rama
-  `feature/hu-01-40` no tenía *upstream*. Por eso el pipeline se validó
-  ejecutando localmente cada comando equivalente y validando el YAML. No se
-  afirma que los workflows hayan corrido en GitHub.
+El pipeline se publicó en la rama `feature/hu-01-40` (PR #1) y se ejecutó de
+verdad en GitHub Actions. La corrida final **46973804937** terminó con los
+**6 jobs en éxito**: backend, frontend, E2E, Docker, SonarQube y resumen.
+
+<https://github.com/Shadow1825/saludfacil/actions/runs/46973804937>
+
+Las primeras corridas remotas detectaron tres problemas que no aparecían en el
+entorno local y quedaron corregidos:
+
+| Problema remoto | Causa | Corrección |
+|-----------------|-------|------------|
+| Backend: `ModuleNotFoundError: No module named 'tests'` | El workflow invocaba `pytest` como script (no añade la raíz a `sys.path` como `python -m pytest`) | `pytest.ini` con `pythonpath = backend .` y workflow con `python -m pytest` |
+| E2E: `UniqueViolation` en `pg_type` al arrancar | Cuatro workers de uvicorn ejecutaban `create_all` a la vez sobre una BD vacía | *Advisory lock* de PostgreSQL en `backend/app/main.py` |
+| SonarQube: `Errno 104` y luego 404 del proyecto | El servidor aún arrancaba y el proyecto no existía en una instancia nueva | Reintentos ante `ConnectionResetError` y `ensure_project()` idempotente |
+
+## 8. Limitaciones y decisiones
+
+- **Ejecución remota de GitHub Actions:** verificada (ver sección 7). El despliegue
+  del CD sigue sin ejecutarse por falta de infraestructura de destino.
 - **Despliegue automático:** requiere host, usuario, clave SSH y variables
   (`DEPLOY_ENABLED`, `DEPLOY_PATH`). Sin esa infraestructura el CD solo publica
   imágenes.

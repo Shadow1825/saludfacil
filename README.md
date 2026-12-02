@@ -197,7 +197,9 @@ Los DNI, teléfonos y demás datos son ficticios (Ley N.° 29733). El seed tambi
   (`ghcr.io/<owner>/saludfacil-{backend,frontend}`) y, si `DEPLOY_ENABLED=true`, actualiza
   el stack de producción por SSH con `docker-compose.prod.yml`.
 - Detalle, resultados reales y limitaciones en `docs/fase9/README.md`; guía de despliegue
-  en `docs/fase9/despliegue.md`.
+  en `docs/fase9/despliegue.md`. **CI verificado en GitHub Actions**: corrida
+  [46973804937](https://github.com/Shadow1825/saludfacil/actions/runs/46973804937) con los
+  6 jobs en éxito.
 
 ## Documentación
 
